@@ -245,6 +245,7 @@
     </div>
     <div class="toolbar">
       <button id="addToggle" class="primary" onclick="toggleAddForm()">＋ 新增</button>
+      <button id="manualSyncButton" type="button" title="將目前裝置的資料上傳到雲端" disabled>同步</button>
       <span class="spacer"></span>
       <button id="cellColorButton" type="button" title="先點選格子；按一下變淡黃，再按一下恢復原色" onclick="toggleSelectedCellYellow()">欄位顏色</button>
       <details class="menu more-menu">
@@ -253,6 +254,7 @@
           <button id="linkToggle" type="button" onclick="toggleLinks()">隱藏連結</button>
           <button type="button" onclick="openSync('export')">匯出</button>
           <button type="button" onclick="openSync('import')">匯入</button>
+          <button id="recoverLocalButton" type="button" class="hidden">取回本機備份</button>
         </div>
       </details>
     </div>
@@ -274,6 +276,9 @@
   </main>
   <div id="syncDialog" class="dialog-mask" onclick="if(event.target===this)closeSync()"><div class="dialog"><h2 id="syncTitle"></h2><p id="syncHelp"></p><label id="importMode" class="import-option hidden"><input id="merge" type="checkbox"> 保留目前資料</label><textarea id="syncText" spellcheck="false"></textarea><div class="actions"><button onclick="closeSync()">取消</button><button id="copyButton" class="primary" onclick="copyExport()">複製到剪貼簿</button><button id="importButton" class="primary hidden" onclick="importTasks()">確認匯入</button></div></div></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="recoveryDialog" class="dialog-mask" role="dialog" aria-modal="true" aria-labelledby="recoveryTitle">
+    <div class="dialog"><h2 id="recoveryTitle">取回本機備份</h2><p>開啟頁面讀取雲端前，本機不同的資料會先保存在這裡。取回後只更新目前裝置，按「同步」才會上傳。</p><select id="recoveryChoice" aria-label="選擇本機備份" style="width:100%"></select><div class="actions"><button id="cancelRecovery" type="button">取消</button><button id="restoreRecovery" class="primary" type="button">取回到本機</button></div></div>
+  </div>
   <script>
     const storageKey = 'Engineering_Work_List', linkDisplayKey = 'Engineering_Work_List_show_links', statuses = ['未開始', '進行中', '等待中', 'Hold', '已完成'];
     const viewLabels = { todo: '待處理', done: '已完成', hold: 'Hold' };
@@ -599,140 +604,176 @@
     const ownerKey = 'Engineering_Work_List_owner';   // 這台裝置目前暫存的是哪組同步碼的資料
     const dirtyKey = 'Engineering_Work_List_dirty';   // 有修改還沒上傳到雲端
     const emailDomain = '@worklist.example.com';      // 同步碼轉成 Firebase 帳號用，不會寄信
-    const s = { app: null, authApi: null, fs: null, auth: null, db: null, empId: '', docRef: null, unsubscribe: null, timer: null, version: 0, pendingRemote: null, synced: false, creating: false };
-
+    const recoveryKey = 'Engineering_Work_List_recovery';
+    const s = { app: null, authApi: null, fs: null, auth: null, db: null, empId: '', docRef: null, version: 0, synced: false, loading: false, pushing: false, cloudFingerprint: '', creating: false };
     const toEmail = empId => empId + emailDomain;
-    const toPassword = pin => `wl-${pin}-todo`;       // Firebase 密碼至少 6 碼，固定加前後字串
+    const toPassword = pin => `wl-${pin}-todo`;
     const plain = value => JSON.parse(JSON.stringify(value));
     const isDirty = () => !!localStorage.getItem(dirtyKey);
+    function stable(value) {
+      if (Array.isArray(value)) return value.map(stable);
+      if (value && typeof value === 'object') return Object.fromEntries(Object.keys(value).sort().map(key => [key, stable(value[key])]));
+      return value;
+    }
+    const fingerprint = list => JSON.stringify(stable(list));
     function setStatus(text, tone = '') { $('syncStatus').textContent = text; $('syncStatus').dataset.tone = tone; }
     function loginMessage(text) { $('loginMsg').textContent = text || ''; }
     function lockApp() { document.body.classList.add('locked'); }
     function unlockApp() { document.body.classList.remove('locked'); }
     function setSubmit(busyLabel) { $('loginSubmit').disabled = !!busyLabel || !s.auth; $('loginSubmit').textContent = busyLabel || (s.creating ? '建立同步碼' : '登入同步'); }
-
-    // 內容完全相同的待辦視為重複
-    function taskKey(task) { const t = normalise(task); return JSON.stringify([t.custom, t.work, t.note, t.link, t.status, t.date, t.color, t.additionalNotes.filter(note => note.trim()), [...t.yellowCells].sort()]); }
-    function dedupe(list) { const seen = new Set(); return list.filter(task => { const key = taskKey(task); if (seen.has(key)) return false; seen.add(key); return true; }); }
-
-    // 套用一份清單到畫面與本機暫存（不觸發上傳）
-    function applyTasks(list) { tasks = list.map(normalise); localStorage.setItem(storageKey, JSON.stringify(serializeTasks())); render(); }
-
-    // 正在輸入時不要被別台裝置的更新打斷，等離開欄位再套用
-    function editingList() { const el = document.activeElement; return !!el && $('list').contains(el) && el.matches('textarea, input'); }
-    function receiveRemote(list) {
-      if (isDirty()) return;   // 本機有尚未上傳的修改，以本機為準
-      if (JSON.stringify(plain(list)) === JSON.stringify(plain(serializeTasks()))) return;
-      if (editingList()) { s.pendingRemote = list; return; }
-      applyTasks(list);
+    function updateSyncButton() {
+      $('manualSyncButton').disabled = !s.docRef || !s.synced || s.loading || s.pushing || !navigator.onLine;
+      $('manualSyncButton').textContent = s.pushing ? '上傳中…' : '同步';
+      $('logoutButton').disabled = s.loading || s.pushing;
     }
-    document.addEventListener('focusout', () => setTimeout(() => {
-      if (!s.pendingRemote || editingList()) return;
-      const list = s.pendingRemote; s.pendingRemote = null; receiveRemote(list);
-    }, 0));
-
-    // 每次存檔後 0.8 秒上傳（連續修改只上傳一次）
+    function recoveries() {
+      const value = JSON.parse(localStorage.getItem(recoveryKey) || '[]');
+      if (!Array.isArray(value)) throw new Error('本機備份格式不正確');
+      return value;
+    }
+    function archiveLocal(owner, list) {
+      const saved = recoveries();
+      if (!saved.some(item => item.owner === owner && fingerprint(item.tasks) === fingerprint(list))) {
+        saved.push({ owner, savedAt: new Date().toISOString(), tasks: plain(list) });
+        // 寫入失敗時停止覆蓋，保留原清單；不自動刪除較舊的備份。
+        localStorage.setItem(recoveryKey, JSON.stringify(saved));
+      }
+    }
+    function updateRecoveryButton() {
+      try { $('recoverLocalButton').classList.toggle('hidden', !recoveries().some(item => item.owner === s.empId)); }
+      catch { $('recoverLocalButton').classList.add('hidden'); }
+    }
+    function applyTasks(list) {
+      localStorage.setItem(storageKey, JSON.stringify(list.map(normalise)));
+      tasks = list.map(normalise); render();
+    }
+    // 每次編輯只存本機；沒有計時上傳、即時監聽或重新連線自動上傳。
     window.onTasksSaved = () => {
-      s.pendingRemote = null;
-      if (!localStorage.getItem(ownerKey)) return;
-      localStorage.setItem(dirtyKey, '1');
-      s.version++;
-      if (!s.docRef || !s.synced) return setStatus('離線模式，修改先存在這台裝置', 'warn');
-      clearTimeout(s.timer);
-      setStatus('尚未上傳…');
-      s.timer = setTimeout(push, 800);
+      localStorage.setItem(dirtyKey, '1'); s.version++;
+      setStatus('本機已修改，待同步', 'warn');
     };
     async function push() {
-      if (!s.docRef || !s.synced) return;
-      const sessionRef = s.docRef;
-      const version = s.version;
-      setStatus(navigator.onLine ? '同步中…' : '離線中，連上網後自動上傳', navigator.onLine ? '' : 'warn');
+      if (!s.docRef || !s.synced || s.loading || s.pushing) return;
+      if (!navigator.onLine) return setStatus('離線，請連線後按同步', 'warn');
+      const sessionRef = s.docRef, version = s.version;
+      const payload = plain(serializeTasks()), expectedCloud = s.cloudFingerprint;
+      s.pushing = true; updateSyncButton(); setStatus('上傳中…');
       try {
-        await s.fs.setDoc(sessionRef, { tasks: plain(serializeTasks()), updatedAt: s.fs.serverTimestamp() });
+        // 按同步時檢查開啟頁面後雲端有沒有被別台更新，避免舊清單蓋掉新版。
+        await s.fs.runTransaction(s.db, async transaction => {
+          const latest = await transaction.get(sessionRef);
+          const remote = latest.exists() ? latest.data().tasks : [];
+          if (!Array.isArray(remote)) throw new Error('雲端資料格式不正確');
+          if (fingerprint(remote) !== expectedCloud) {
+            const error = new Error('雲端已有較新資料'); error.code = 'local/cloud-changed'; throw error;
+          }
+          transaction.set(sessionRef, { tasks: payload, updatedAt: s.fs.serverTimestamp() });
+        });
         if (s.docRef !== sessionRef) return;
-        if (version === s.version) localStorage.removeItem(dirtyKey);
-        setStatus('已同步', 'ok');
+        s.cloudFingerprint = fingerprint(payload);
+        if (version === s.version) { localStorage.removeItem(dirtyKey); setStatus('已上傳', 'ok'); }
+        else setStatus('仍有新修改，待同步', 'warn');
       } catch (error) {
         if (s.docRef !== sessionRef) return;
         console.error(error);
-        setStatus(error.code === 'permission-denied' ? '雲端拒絕存取，請確認權限規則' : '上傳失敗，稍後自動重試', 'warn');
-        clearTimeout(s.timer); s.timer = setTimeout(push, 15000);
+        if (error.code === 'local/cloud-changed') {
+          try { archiveLocal(s.empId, serializeTasks()); updateRecoveryButton(); }
+          catch { /* 目前清單仍保留在原本的 localStorage，不清除。 */ }
+          setStatus('雲端已更新，未覆蓋', 'warn');
+          toast('雲端已被其他裝置更新，本機資料已保留。請重新整理讀取雲端，再從「更多 → 取回本機備份」檢視舊稿。', 'warn');
+        } else setStatus(error.code === 'permission-denied' ? '雲端拒絕存取，資料仍在本機' : '上傳失敗，請再按同步', 'warn');
+      } finally {
+        if (s.docRef === sessionRef) { s.pushing = false; updateSyncButton(); }
       }
     }
-    addEventListener('online', () => { if (s.docRef && !s.synced) syncInitial(); else if (s.docRef && isDirty()) push(); });
-    addEventListener('offline', () => { if (s.docRef) setStatus('離線中，修改先存在這台裝置', 'warn'); });
+    $('manualSyncButton').onclick = push;
+    addEventListener('online', () => {
+      updateSyncButton();
+      if (s.docRef) setStatus(s.synced ? (isDirty() ? '本機已修改，待同步' : '已連線，手動同步') : '已連線，請重新整理讀取雲端', isDirty() ? 'warn' : '');
+    });
+    addEventListener('offline', () => { updateSyncButton(); if (s.docRef) setStatus('離線，資料存在本機', 'warn'); });
 
-    // 登入後：先顯示本機暫存，再和雲端對齊
     function startSession(user) {
       const empId = user.email.slice(0, -emailDomain.length);
       if (s.empId === empId) return;
-      s.empId = empId;
-      s.docRef = s.fs.doc(s.db, 'worklists', empId);
-      const owner = localStorage.getItem(ownerKey);
-      if (owner && owner !== empId) {
-        // 這台裝置上次是別組同步碼：丟掉那份暫存
-        [storageKey, dirtyKey].forEach(key => localStorage.removeItem(key));
+      const owner = localStorage.getItem(ownerKey), local = loadTasks();
+      try {
+        if (owner && owner !== empId) {
+          if (local.length || isDirty()) archiveLocal(owner, local);
+          applyTasks([]); localStorage.removeItem(dirtyKey);
+        } else tasks = local;
         localStorage.setItem(ownerKey, empId);
-        tasks = [];
-      } else {
-        tasks = loadTasks();
-      }
+      } catch (error) { loginMessage('無法保留本機資料，已停止載入。請先匯出備份或檢查瀏覽器儲存空間。'); return; }
+      Object.assign(s, { empId, docRef: s.fs.doc(s.db, 'worklists', empId), synced: false, cloudFingerprint: '' });
       $('userLabel').textContent = '雲端同步已登入';
-      $('accountBar').classList.remove('hidden');
-      unlockApp(); render();
+      $('accountBar').classList.remove('hidden'); $('logoutButton').classList.remove('hidden');
+      unlockApp(); render(); updateRecoveryButton();
       syncInitial();
     }
     async function syncInitial() {
       const sessionRef = s.docRef;
-      if (!sessionRef) return;
-      setStatus('連線中…');
-      let snap;
-      try { snap = await s.fs.getDocFromServer(sessionRef); }
-      catch (error) {
+      if (!sessionRef || s.loading || s.synced) return;
+      s.loading = true; document.querySelector('main').inert = true;
+      updateSyncButton(); setStatus('讀取雲端…');
+      try {
+        const snap = await s.fs.getDocFromServer(sessionRef);
+        if (s.docRef !== sessionRef) return;
+        const remote = snap.exists() ? snap.data().tasks : [];
+        if (!Array.isArray(remote)) throw new Error('雲端資料格式不正確');
+        const local = serializeTasks();
+        if (snap.exists()) {
+          if (fingerprint(local) !== fingerprint(remote) && (local.length || isDirty())) archiveLocal(s.empId, local);
+          applyTasks(remote); localStorage.removeItem(dirtyKey);
+          setStatus('已讀取雲端', 'ok');
+        } else {
+          // 新清單沒有雲端資料時保留原有本機清單，仍需按同步才建立雲端文件。
+          if (local.length) localStorage.setItem(dirtyKey, '1');
+          setStatus(local.length ? '本機資料待同步' : '雲端無資料，按同步建立', 'warn');
+        }
+        s.cloudFingerprint = fingerprint(remote); s.synced = true; updateRecoveryButton();
+      } catch (error) {
         if (s.docRef !== sessionRef) return;
         console.error(error);
-        setStatus(error.code === 'permission-denied' ? '雲端拒絕存取，請確認權限規則' : '無法連線雲端，先使用這台裝置的資料', 'warn');
-        if (s.docRef && error.code !== 'permission-denied') { clearTimeout(s.timer); s.timer = setTimeout(syncInitial, 15000); }
-        return;
+        setStatus(error.code === 'permission-denied' ? '雲端拒絕存取，保留本機' : '讀取失敗，保留本機資料', 'warn');
+        toast('本機資料未清除。請確認網路或儲存空間後，重新整理再讀取雲端。', 'warn');
+      } finally {
+        if (s.docRef === sessionRef) { s.loading = false; document.querySelector('main').inert = false; updateSyncButton(); }
       }
-      if (s.docRef !== sessionRef) return;
-      s.synced = true;
-      const remote = snap.exists() ? (snap.data().tasks || []) : [];
-      if (!localStorage.getItem(ownerKey)) {
-        // 這台裝置第一次登入：把瀏覽器裡原有的清單合併上傳，內容相同的只留一筆
-        const merged = dedupe([...remote, ...serializeTasks()]);
-        localStorage.setItem(ownerKey, s.empId);
-        applyTasks(merged);
-        if (merged.length !== remote.length || !snap.exists()) { localStorage.setItem(dirtyKey, '1'); s.version++; push(); }
-      } else if (isDirty()) {
-        push();   // 離線時改過的東西，現在補上傳
-      } else {
-        applyTasks(remote);
-      }
-      s.synced = true;
-      if (!isDirty()) setStatus('已同步', 'ok');
-      s.unsubscribe?.();
-      s.unsubscribe = s.fs.onSnapshot(s.docRef, docSnap => {
-        if (docSnap.metadata.hasPendingWrites || docSnap.metadata.fromCache) return;
-        receiveRemote(docSnap.exists() ? (docSnap.data().tasks || []) : []);
-        if (!isDirty()) setStatus('已同步', 'ok');
-      }, error => { console.error(error); setStatus('同步中斷，請重新整理', 'warn'); });
     }
-
+    $('recoverLocalButton').onclick = () => {
+      const select = $('recoveryChoice'); select.replaceChildren();
+      recoveries().forEach((item, index) => {
+        if (item.owner !== s.empId) return;
+        const option = document.createElement('option'); option.value = index;
+        option.textContent = new Date(item.savedAt).toLocaleString('zh-TW') + ' · ' + item.tasks.length + ' 筆';
+        select.prepend(option);
+      });
+      if (!select.options.length) return toast('這台裝置沒有可取回的本機備份。');
+      select.selectedIndex = 0; $('recoveryDialog').classList.add('show'); select.focus();
+    };
+    $('cancelRecovery').onclick = () => $('recoveryDialog').classList.remove('show');
+    $('restoreRecovery').onclick = () => {
+      const item = recoveries()[Number($('recoveryChoice').value)];
+      if (!item || item.owner !== s.empId || s.loading || s.pushing) return;
+      try {
+        archiveLocal(s.empId, serializeTasks()); applyTasks(item.tasks); window.onTasksSaved();
+        $('recoveryDialog').classList.remove('show'); updateRecoveryButton();
+        toast('已取回到本機，尚未上傳；確認內容後再按同步。');
+      } catch { toast('無法保存目前資料，已停止取回，請先匯出備份。', 'warn'); }
+    };
     function endSession() {
-      s.unsubscribe?.(); clearTimeout(s.timer);
-      Object.assign(s, { empId: '', docRef: null, unsubscribe: null, synced: false, pendingRemote: null });
+      if (isDirty()) archiveLocal(s.empId, serializeTasks());
+      Object.assign(s, { empId: '', docRef: null, synced: false, loading: false, pushing: false, cloudFingerprint: '' });
       [storageKey, ownerKey, dirtyKey].forEach(key => localStorage.removeItem(key));
-      tasks = []; render();
-      $('accountBar').classList.add('hidden');
-      lockApp();
+      tasks = []; render(); updateSyncButton(); updateRecoveryButton();
+      $('accountBar').classList.add('hidden'); $('recoveryDialog').classList.remove('show'); lockApp();
     }
     $('logoutButton').onclick = async () => {
-      if (isDirty() && !confirm('還有修改尚未上傳到雲端，登出會遺失這些修改。確定要登出嗎？')) return;
-      endSession();
-      if (s.auth) await s.authApi.signOut(s.auth);
-      $('loginPin').value = '';
-      $('loginPin').focus();
+      if (s.loading || s.pushing) return;
+      if (isDirty() && !confirm('還有修改尚未上傳。登出前會保留一份本機備份，確定登出嗎？')) return;
+      try { endSession(); if (s.auth) await s.authApi.signOut(s.auth); }
+      catch { return toast('登出未完成，請先匯出資料備份後再試。', 'warn'); }
+      $('loginPin').value = ''; $('loginPin').focus();
     };
 
     function authMessage(code) {
@@ -778,12 +819,12 @@
       } catch (error) {
         console.error(error);
         if (localStorage.getItem(ownerKey)) {
-          // 載不到雲端服務（離線）但這台裝置已登入過：先用暫存資料，修改會在下次連線時上傳
+          // 載不到雲端服務（離線）但這台裝置已登入過：先用暫存資料，修改只存本機，連線後也不自動上傳
           tasks = loadTasks();
           $('userLabel').textContent = '已儲存的同步清單';
           $('accountBar').classList.remove('hidden');
           $('logoutButton').classList.add('hidden');
-          setStatus('離線模式，修改先存在這台裝置，連上網後重新整理即可上傳', 'warn');
+          setStatus('離線模式，修改只存本機；連線後請先匯出備份，再重新整理讀取雲端', 'warn');
           unlockApp(); render();
         } else {
           $('loginSub').textContent = '無法載入雲端服務，請確認網路後重新整理。';
