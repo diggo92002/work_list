@@ -8,203 +8,313 @@
   <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
   <link rel="manifest" href="./manifest.webmanifest">
   <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; padding: 16px; background: #f5f6f8; color: #1f2937; font-family: "Microsoft JhengHei", system-ui, sans-serif; }
-    main { max-width: 1200px; margin: auto; }
-    .top, .tools, .toolbar, .form, .actions { display: flex; gap: 8px; align-items: center; }
-    .top { margin-bottom: 12px; flex-wrap: wrap; } h1 { margin: 0 auto 0 0; font-size: 28px; }
-    button, input, select, textarea { font: inherit; border: 1px solid #9ca3af; border-radius: 6px; background: #fff; }
-    button, input, select { min-height: 38px; padding: 7px 10px; } button { cursor: pointer; }
-    button.primary { color: #fff; background: #2563eb; border-color: #2563eb; } button.danger { color: #b91c1c; border-color: transparent; background: transparent; }
-    .toolbar { padding: 10px 12px; margin-bottom: 12px; border-radius: 10px; background: #fff; box-shadow: 0 1px 2px #0000000d; }
-    .toolbar .spacer { flex: 1; }.form { display: grid; grid-template-columns: 1.35fr 1.1fr 1.15fr 120px 145px auto; padding: 12px; margin-bottom: 12px; border-radius: 10px; background: #fff; box-shadow: 0 1px 2px #0000000d; }
-    table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0 8px; background: transparent; } th, td { padding: 9px 10px; vertical-align: middle; } th { padding: 0 10px 5px; border: 0; color: #64748b; font-size: 13px; font-weight: 700; text-align: left; } th:nth-child(n+2) { text-align: center; } #list tr { filter: drop-shadow(0 1px 1px #0000000d); } #list td { border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; background: #fff; } #list td:first-child { border-left: 1px solid #e2e8f0; border-radius: 9px 0 0 9px; } #list td:last-child { border-right: 1px solid #e2e8f0; border-radius: 0 9px 9px 0; } #list input:not([type="color"]) { border-color: transparent; background: transparent; } #list input:not([type="color"]):focus { border-color: #60a5fa; background: #fff; outline: 2px solid #dbeafe; } #list td:first-child input { font-weight: 700; color: #111827; } #list td:nth-child(2) input { color: #64748b; font-size: 14px; } td input, td select { width: 100%; }
-    .link { color: #2563eb; text-decoration: none; border: 0; padding: 4px; min-height: auto; background: transparent; }.link:hover { text-decoration: underline; }.color { width: 30px; height: 30px; padding: 2px; }.actions-cell { white-space: nowrap; }.status-select { border: 0; border-radius: 99px; font-weight: 700; text-align: center; }.status-select[value="未開始"] { background: #e5e7eb; color: #374151; }.status-select[value="進行中"] { background: #dbeafe; color: #1d4ed8; }.status-select[value="等待中"] { background: #fef3c7; color: #92400e; }.status-select[value="已完成"] { background: #dcfce7; color: #15803d; }.empty { padding: 28px; text-align: center; background: #fff; border-radius: 8px; color: #6b7280; }.hidden { display: none !important; }
-    #list textarea { display: block; width: 100%; min-height: 24px; padding: 0; overflow: hidden; resize: none; border-color: transparent; background: transparent; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; font-size: inherit; } #list textarea:focus { border-color: #60a5fa; background: #fff; outline: 2px solid #dbeafe; } #list td:first-child textarea { font-weight: 700; color: #111827; } #list td:nth-child(2) textarea { color: #64748b; font-size: 14px; }
-    body.links-hidden #taskLink, body.links-hidden #table th:nth-child(4), body.links-hidden #list td:nth-child(4) { display: none; }
-    .dialog-mask { position: fixed; inset: 0; z-index: 10; display: none; padding: 10px; background: #0008; align-items: center; justify-content: center; }.dialog-mask.show { display: flex; }.dialog { width: min(480px, 100%); max-height: calc(100dvh - 20px); padding: 14px; overflow-y: auto; border-radius: 10px; background: #fff; }.dialog h2 { margin: 0 0 8px; font-size: 20px; }.dialog p { margin: 0 0 12px; color: #4b5563; line-height: 1.5; }textarea { display: block; width: 100%; min-height: 240px; padding: 10px; resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }#syncText { min-height: 160px; max-height: 45dvh; }.dialog .actions { justify-content: flex-end; margin-top: 12px; flex-wrap: wrap; }.import-option { display: flex; gap: 6px; align-items: center; margin: 10px 0; }
-    @media (max-width: 760px) { body { padding: 8px; }.tools, .toolbar { width: 100%; }.tools button, .toolbar button { flex: 1; }.toolbar { flex-wrap: wrap; }.toolbar .spacer { display: none; }.form { grid-template-columns: 1fr; }table, thead, tbody, tr, td { display: block; width: 100%; } thead { display: none; } tr { margin-bottom: 10px; border: 1px solid #d1d5db; border-radius: 8px; overflow: hidden; } td { display: grid; grid-template-columns: 72px 1fr; gap: 8px; border: 0; border-bottom: 1px solid #e5e7eb; } td:last-child { border-bottom: 0; } td::before { content: attr(data-label); color: #4b5563; font-weight: bold; } td.actions-cell { display: flex; justify-content: flex-end; } td.actions-cell::before { display: none; } }
-  </style>
-  <style>
-    @media (max-width: 760px) {
-      #list tr { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); margin-bottom: 8px; border: 1px solid #d1d5db; border-radius: 9px; overflow: hidden; background: #fff; }
-      #list td, #list td:first-child, #list td:last-child { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0; padding: 6px 9px; border: 0; border-bottom: 1px solid #e5e7eb; border-radius: 0; }
-      #list td::before { font-size: 12px; line-height: 1.2; }
-      #list td:nth-child(1), #list td:nth-child(2) { grid-column: span 5; }
-      #list td:nth-child(3) { grid-column: 1 / -1; }
-      #list td:nth-child(4), #list td:nth-child(5) { grid-column: span 4; }
-      #list td:nth-child(5), #list td:nth-child(6) { border-left: 1px solid #e5e7eb; }
-      #list td:nth-child(6) { grid-column: span 2; }
-      #list td:last-child { flex-direction: row; justify-content: flex-end; align-items: center; border-bottom: 0; min-height: 42px; }
-      #list td:last-child::before { display: none; }
-      #list td input:not([type="color"]), #list td select { min-height: 32px; padding: 4px 6px; }
-      #list td:first-child input { font-size: 16px; }
-      #list td:nth-child(2) input { font-size: 13px; }
-      #list .links { min-height: 28px; }
-      #list .actions-cell .color { width: 28px; height: 28px; }
+    /* ===== 品牌色 ===== */
+    :root {
+      --primary: #1b6b4b; --bg: #f7f6f1; --card: #ffffff; --text: #17231d; --muted: #6c786f; --line: #e5e7df;
+      --lime: #cbe76b; --mint: #dff2e5; --orange: #e98a58; --orange-bg: #fbe0cf; --orange-text: #a14d22;
+      --field: #c4c9bf; --yellow: #fff3a8; --danger: #b3261e;
     }
-  </style>
-    <style>
-      /* 每列的底色覆蓋儲存格原本的白色背景，確保選色會立即顯示。 */
-      #list tr td { background: var(--task-color, #fff) !important; }
-      .actions-cell { display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
-      .actions-cell .color, .actions-cell .danger { flex: 1 1 0; width: 0; min-width: 0; height: 32px; padding: 4px; }
-      .actions-cell .danger { color: #b91c1c; border: 1px solid #fecaca; border-radius: 6px; background: #fef2f2; }
-      .task-color { border-color: #9ca3af; }
-      .color-picker { position: relative; flex: 1 1 0; min-width: 0; }
-      .color-picker .color { width: 100%; }
-      .color-palette { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 2; display: none; grid-template-columns: repeat(5, 28px); gap: 5px; padding: 6px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; box-shadow: 0 4px 12px #0002; }
-      .color-picker.show .color-palette { display: grid; }
-      #list tr.palette-open { overflow: visible; }
-      .color-swatch { width: 28px; height: 28px; min-height: 0; padding: 0; border: 1px solid #94a3b8; border-radius: 5px; }
-      @media (min-width: 761px) {
-        /* 保持操作欄為真正的 table-cell，才能和同列的狀態、日期垂直置中。 */
-        #list td.actions-cell { display: table-cell; text-align: center; vertical-align: middle; }
-        .actions-cell .color-picker, .actions-cell .danger { display: inline-block; width: calc(50% - 4px); vertical-align: middle; }
-        .actions-cell .color { width: 100%; }
-      }
-      @media (max-width: 760px) { .actions-cell .color, .actions-cell .danger { height: 30px; } }
-    </style>
-    <style>
-      /* iOS 會在聚焦小於 16px 的欄位時自動放大頁面。 */
-      @media (max-width: 760px) {
-        #syncText { font-size: 16px; }
-        .dialog-mask { padding: 10px; align-items: center; overflow-y: auto; }
-        .dialog { margin: 0; }
-        #syncText { min-height: 130px; max-height: 38dvh; }
-      }
-    </style>
-    <style>
-      #addForm > * { min-width: 0; width: 100%; }
-      @media (min-width: 761px) { .form { grid-template-columns: 45px minmax(0, 1.35fr) minmax(0, 1.1fr) minmax(0, 1.15fr) 60px 145px auto; } }
-      #list .status-select { min-height: 28px; padding: 3px 2px; font-size: 13px; }
-      #list td.actions-cell { padding-left: 3px; padding-right: 3px; gap: 3px; }
-      #list .actions-cell .color-picker, #list .actions-cell .danger { flex: 0 0 26px; width: 26px; }
-      #list .actions-cell .color, #list .actions-cell .danger { width: 26px; height: 19px; min-height: 19px; padding: 0; font-size: 12px; border-radius: 3px; }
-      #list td:nth-child(2) textarea { font-weight: 700; color: #111827; font-size: inherit; }
-      #list td:nth-child(3) textarea { font-weight: normal; color: #64748b; font-size: 14px; }
-      @media (max-width: 760px) {
-        #list td:nth-child(1) { grid-column: span 2; }
-        #list td:nth-child(2) { grid-column: span 8; }
-        #list td:nth-child(3), #list td:nth-child(4) { grid-column: 1 / -1; }
-        #list td:nth-child(5) { grid-column: span 3; border-left: 0; }
-        #list td:nth-child(6) { grid-column: span 5; }
-        #list td:nth-child(7) { grid-column: span 2; border-left: 1px solid #e5e7eb; }
-        #list td:last-child { flex-wrap: wrap; }
-      }
-    </style>
-    <style>
-      #list td:first-child { padding-left: 4px; padding-right: 4px; }
-      #list td:nth-child(5) { padding-left: 2px; padding-right: 2px; }
-      #list .status-select { font-size: 12px; padding-left: 0; padding-right: 0; }
-      #list .actions-cell .color-picker { flex: 0 0 13px; width: 13px; }
-      #list .actions-cell .color { width: 13px; height: 10px; min-height: 10px; }
-      @media (max-width: 760px) {
-        #list td:nth-child(1) { grid-column: span 1; }
-        #list td:nth-child(2) { grid-column: span 9; }
-        #list td:nth-child(5) { grid-column: span 2; }
-        #list td:nth-child(6) { grid-column: span 6; }
-      }
-    </style>
-    <style>
-      #categorySortButton { min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; white-space: nowrap; }
-      #categorySortButton:focus-visible { outline: 2px solid #60a5fa; }
-      #categoryFilter, #categorySort { min-width: 0; width: 96px; max-width: 120px; padding-left: 5px; padding-right: 5px; }
-      .toolbar { flex-wrap: wrap; }
-    </style>
-    <style>
-      .view-controls, .category-controls { display: flex; align-items: center; gap: 8px; }
-      .category-controls { flex-shrink: 0; }
-      .category-controls label, .tools button, .toolbar button { white-space: nowrap; }
-      @media (max-width: 760px) {
-        .view-controls { width: 100%; flex-wrap: wrap; }
-        .category-controls { width: 100%; }
-        .toolbar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; }
-        .toolbar .spacer { display: block; }
-        .toolbar button { padding-left: 8px; padding-right: 8px; }
-      }
-    </style>
-    <style>
-      .tools button { min-width: 0; padding-left: 5px; padding-right: 5px; }
-      @media (max-width: 760px) {
-        .view-controls .tools { width: calc(50% - 4px); }
-      }
-    </style>
-    <style>
-      @media (max-width: 760px) {
-        .view-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
-        .view-controls .category-controls { display: grid; grid-template-columns: auto auto; justify-content: start; width: auto; min-width: 0; gap: 6px; }
-        .category-controls #categoryFilter, .category-controls #categorySort { width: 100%; max-width: 96px; }
-        .view-controls .tools { width: auto; gap: 6px; }
-        .view-controls .tools button { flex: 0 0 auto; width: 72px; padding-left: 4px; padding-right: 4px; }
-      }
-      @media (max-width: 360px) {
-        .view-controls { gap: 4px; }
-        .view-controls .category-controls { gap: 3px; }
-        .view-controls .tools { gap: 4px; }
-        .view-controls .tools button { width: 60px; }
-      }
-    </style>
-    <style>
-      #list td:nth-child(6) { padding-left: 4px; padding-right: 4px; }
-      #list input[type="date"] { width: 132px; max-width: 100%; min-width: 0; padding-left: 3px; padding-right: 3px; }
-      @media (max-width: 760px) {
-        #list tr { grid-template-columns: 45px 95px 140px 48px minmax(0, 1fr); }
-        #list td:nth-child(1) { grid-column: 1; }
-        #list td:nth-child(2) { grid-column: 2 / -1; }
-        #list td:nth-child(3), #list td:nth-child(4) { grid-column: 1 / -1; }
-        #list td:nth-child(5) { grid-column: 1 / 3; }
-        #list td:nth-child(6) { grid-column: 3; }
-        #list td:nth-child(7) { grid-column: 4; flex-wrap: nowrap; }
-      }
-    </style>
-    <style>
-      .status-select[value="Hold"] { background: #ffedd5; color: #9a3412; }
-      @media (max-width: 760px) {
-        .view-controls { display: flex; flex-wrap: wrap; }
-        .view-controls .category-controls { flex: 0 0 auto; }
-        .view-controls .tools { margin-left: auto; }
-        .view-controls .tools button { width: auto; padding-left: 8px; padding-right: 8px; }
-      }
-    </style>
-    <style>
-      #list td.move-cell { padding: 3px; text-align: right; }
-      #list .move-button { display: block; width: 28px; height: 26px; min-height: 0; margin-left: auto; padding: 3px; border: 0; background: transparent; color: #2563eb; }
-      #list .move-button svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-      #list .move-button:disabled { color: #cbd5e1; cursor: default; }
-      #list .move-button:not(:disabled):hover { background: #dbeafe; }
-      @media (max-width: 760px) {
-        #list td.move-cell { grid-column: 5; flex-direction: column; align-items: flex-end; justify-content: center; gap: 0; border-bottom: 0; }
-        #list td::before { display: none; }
-        #list td:nth-child(5), #list td:nth-child(6) { justify-content: center; }
-        #list td.actions-cell { flex-direction: row; justify-content: center; align-items: center; border-bottom: 0; }
-      }
-    </style>
-  <style>
-    #list td[data-label="備註"] textarea { margin-top: 6px; padding: 6px; min-height: 36px; border: 1px solid #cbd5e1; border-radius: 6px; }
+
+    /* ===== 基本 ===== */
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif; }
+    main { max-width: 1200px; margin: auto; }
+    button, input, select, textarea { font: inherit; color: inherit; border: 1px solid var(--field); border-radius: 6px; background: #fff; }
+    button, input, select { min-height: 38px; padding: 7px 10px; }
+    button { cursor: pointer; }
+    button.primary { color: #fff; background: var(--primary); border-color: var(--primary); }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); outline: 2px solid var(--mint); }
+    .hidden { display: none !important; }
+
+    /* ===== 標題與分頁 ===== */
+    .top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+    h1 { margin: 0 auto 0 0; font-size: 28px; color: var(--primary); }
+    .view-label { white-space: nowrap; color: var(--text); }
+    .view-controls, .category-controls { display: flex; align-items: center; gap: 8px; }
+    .category-controls { flex-shrink: 0; }
+    #categoryFilter, #sortMode { width: 96px; max-width: 120px; min-width: 0; padding-left: 5px; padding-right: 5px; }
+    .tools { display: flex; gap: 8px; padding: 4px; border-radius: 9px; background: #e9ebe3; }
+    .tools button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; padding-left: 8px; padding-right: 8px; border-color: transparent; background: transparent; white-space: nowrap; }
+    .tools button.primary { background: var(--primary); color: #fff; }
+    .view-count { font-size: 12px; opacity: .8; }
+
+    /* ===== 帳號列 ===== */
+    .account-bar { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin: -4px 0 8px; color: var(--muted); font-size: 13px; }
+    .account-bar button { min-height: 28px; padding: 2px 10px; font-size: 13px; }
+    .sync-status[data-tone="ok"] { color: var(--primary); }
+    .sync-status[data-tone="warn"] { color: var(--orange-text); }
+
+    /* ===== 工具列 ===== */
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+    .toolbar .spacer { flex: 1; }
+    .toolbar button { white-space: nowrap; }
+
+    /* ===== 下拉選單（「更多」與每列的「⋯」） ===== */
+    .menu { position: relative; }
+    .menu summary { list-style: none; cursor: pointer; user-select: none; }
+    .menu summary::-webkit-details-marker { display: none; }
+    .menu-panel { position: absolute; right: 0; top: calc(100% + 4px); z-index: 5; display: grid; gap: 4px; width: 170px; padding: 8px; border: 1px solid var(--line); border-radius: 9px; background: #fff; box-shadow: 0 4px 16px #0002; text-align: left; }
+    .menu.up .menu-panel { top: auto; bottom: calc(100% + 4px); }
+    .menu-panel button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 8px; border-color: transparent; font-size: 14px; text-align: left; }
+    .menu-panel button:hover:not(:disabled) { background: var(--mint); }
+    .menu-panel svg { flex-shrink: 0; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .more-menu summary { display: flex; align-items: center; min-height: 38px; padding: 7px 10px; border: 1px solid var(--field); border-radius: 6px; background: #fff; white-space: nowrap; }
+    .more-menu summary::after { content: "▾"; margin-left: 6px; color: var(--muted); font-size: 12px; }
+    .more-menu .menu-panel { width: 140px; }
+    .task-menu summary { display: flex; align-items: center; justify-content: center; width: 34px; height: 30px; margin: auto; border: 1px solid var(--field); border-radius: 7px; background: #fff; font-size: 18px; line-height: 1; }
+    .task-menu[open] summary, .task-menu summary:hover { border-color: var(--primary); color: var(--primary); }
+    .menu-label { color: var(--muted); font-size: 12px; }
+    .swatches { display: flex; gap: 5px; margin-bottom: 4px; }
+    .menu-panel .color-swatch { flex: 0 0 26px; width: 26px; height: 26px; min-height: 0; padding: 0; border: 1px solid #b9beb4; border-radius: 5px; }
+    .menu-panel .color-swatch.current { outline: 2px solid var(--primary); outline-offset: 1px; }
+    .menu-panel .move-button { color: var(--primary); }
+    .menu-panel .move-button:disabled { color: var(--field); cursor: default; }
+    .menu-panel button.danger { color: var(--danger); }
+    .menu-panel button.danger:hover { background: #fdecea; }
+    #list tr.menu-open { position: relative; z-index: 6; }
+
+    /* ===== 搜尋 ===== */
+    .search-box { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    #taskSearch { flex: 1; min-width: 0; }
+    #searchSummary { color: var(--muted); font-size: 13px; white-space: nowrap; }
+
+    /* ===== 新增表單 ===== */
+    .form { display: grid; grid-template-columns: 80px minmax(0, 1.35fr) minmax(0, 1.1fr) minmax(0, 1.15fr) 90px 160px auto; gap: 8px; padding: 12px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+    body.links-hidden .form { grid-template-columns: 80px minmax(0, 1.35fr) minmax(0, 1.1fr) 90px 160px auto; }
+    .form > * { min-width: 0; width: 100%; }
+
+    /* ===== 清單表格 ===== */
+    table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0 8px; }
+    th, td { padding: 9px 10px; vertical-align: middle; }
+    th { padding: 0 10px 5px; color: var(--muted); font-size: 13px; font-weight: 700; text-align: left; }
+    th:nth-child(n+2) { text-align: center; }
+    .sort-button { min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; white-space: nowrap; }
+    .sort-button:focus-visible { outline: 2px solid var(--primary); }
+    #list tr { filter: drop-shadow(0 1px 1px #0000000d); }
+    #list td { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--task-color, #fff); }
+    #list td:first-child { padding-left: 4px; padding-right: 4px; border-left: 1px solid var(--line); border-radius: 9px 0 0 9px; }
+    #list td:last-child { border-right: 1px solid var(--line); border-radius: 0 9px 9px 0; }
+    #list td:nth-child(5) { padding-left: 2px; padding-right: 2px; }
+    #list td:nth-child(6) { padding-left: 4px; padding-right: 4px; }
+    #list td.actions-cell { padding-left: 3px; padding-right: 3px; text-align: center; }
+    body.links-hidden #taskLink, body.links-hidden #table th:nth-child(4), body.links-hidden #list td:nth-child(4) { display: none; }
+
+    /* 可直接編輯的文字欄 */
+    #list textarea { display: block; width: 100%; min-height: 24px; padding: 0; overflow: hidden; resize: none; border-color: transparent; background: transparent; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+    #list textarea:focus { border-color: var(--primary); background: #fff; outline: 2px solid var(--mint); }
+    #list td:nth-child(-n+2) textarea { font-weight: 700; color: var(--text); }
+    #list td[data-label="備註"] textarea { margin-top: 6px; padding: 6px; min-height: 36px; border-color: #d6d9cf; border-radius: 6px; color: var(--muted); font-size: 14px; }
+    .link { min-height: auto; padding: 4px; border: 0; background: transparent; color: var(--primary); text-decoration: none; }
+    .link:hover { text-decoration: underline; }
     #list .add-note { display: block; width: fit-content; margin-top: 6px; font-size: 13px; }
-  </style>
-  <style>
+
+    /* 狀態標籤 */
+    .status-select { width: 100%; min-height: 28px; padding: 3px 0; border: 0; border-radius: 99px; font-size: 12px; font-weight: 700; text-align: center; }
+    .status-select option { background: #fff; color: var(--text); }
+    .status-select[value="未開始"] { background: #e5e7df; color: #4a564e; }
+    .status-select[value="進行中"] { background: var(--primary); color: #fff; }
+    .status-select[value="等待中"] { background: var(--lime); color: var(--text); }
+    .status-select[value="Hold"] { background: var(--orange-bg); color: var(--orange-text); }
+    .status-select[value="已完成"] { background: var(--mint); color: var(--primary); }
+
+    /* 日期與逾期提醒 */
+    #list input[type="date"] { width: 132px; max-width: 100%; min-width: 0; padding: 3px; border-color: transparent; background: transparent; }
+    #list input[type="date"]:focus { border-color: var(--primary); background: #fff; }
+    #list input.overdue { background: var(--orange-bg); color: var(--orange-text); font-weight: 700; }
+    #list input.due-today { color: var(--primary); font-weight: 700; }
+
+    /* 欄位顏色：標記的格子變淡黃，目前選取的格子加外框 */
+    #list tr td.cell-yellow, #list td textarea.cell-yellow { background: var(--yellow); }
+    #list tr td.cell-selected { box-shadow: inset 0 0 0 2px var(--primary); }
+    #list td textarea.cell-selected { box-shadow: 0 0 0 2px var(--primary); }
+    @media print { #list .cell-yellow { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+
+    .empty { padding: 28px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--muted); text-align: center; }
+
+    /* ===== 匯出／匯入視窗 ===== */
+    .dialog-mask { position: fixed; inset: 0; z-index: 10; display: none; padding: 10px; background: #0008; align-items: center; justify-content: center; }
+    .dialog-mask.show { display: flex; }
+    .dialog { width: min(480px, 100%); max-height: calc(100dvh - 20px); padding: 14px; overflow-y: auto; border-radius: 10px; background: #fff; }
+    .dialog h2 { margin: 0 0 8px; font-size: 20px; }
+    .dialog p { margin: 0 0 12px; color: var(--muted); line-height: 1.5; }
+    #syncText { display: block; width: 100%; min-height: 160px; max-height: 45dvh; padding: 10px; resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+    .dialog .actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+    .import-option { display: flex; gap: 6px; align-items: center; margin: 10px 0; }
+
+    /* ===== 頁面內提示 ===== */
+    .toast { position: fixed; left: 50%; bottom: 24px; z-index: 40; max-width: calc(100% - 32px); padding: 10px 18px; border-radius: 8px; background: var(--text); color: #fff; font-size: 14px; box-shadow: 0 4px 12px #0003; opacity: 0; pointer-events: none; transform: translate(-50%, 12px); transition: opacity .2s, transform .2s; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast[data-tone="warn"] { background: var(--orange); color: var(--text); }
+
+    /* ===== 登入畫面（未登入時看不到任何資料） ===== */
+    body.locked main { display: none; }
+    .login-mask { position: fixed; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center; padding: 16px; background: var(--bg); }
+    body.locked .login-mask { display: flex; }
+    .login-card { display: grid; gap: 12px; width: min(360px, 100%); padding: 24px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--text); }
+    .login-card h2 { margin: 0; color: var(--primary); font-size: 22px; }
+    .login-sub { margin: 0; color: var(--muted); font-size: 14px; }
+    .login-card label { display: grid; gap: 4px; color: var(--muted); font-size: 14px; }
+    .login-card input { border-color: var(--line); color: var(--text); font-size: 16px; }
+    .login-msg { min-height: 1.4em; margin: 0; color: var(--orange-text); font-size: 14px; }
+    .login-primary { border-color: var(--primary); background: var(--primary); color: #fff; font-weight: 700; }
+    .login-primary:disabled { opacity: .6; cursor: default; }
+    .login-link { min-height: auto; padding: 2px; border: 0; background: transparent; color: var(--primary); }
+
+    /* ===== 手機版 ===== */
     @media (max-width: 760px) {
-      #list td:nth-child(1), #list td:nth-child(2) { justify-content: center; }
+      body { padding: 8px; }
+      .view-controls { width: 100%; flex-wrap: wrap; }
+      .category-controls { gap: 6px; }
+      #categoryFilter, #sortMode { min-height: 44px; }
+      /* 分頁放在下拉選單右邊；畫面太窄放不下時才自動換到下一行 */
+      .tools { flex: 1 1 220px; }
+      .tools button { flex: 1; min-height: 36px; }
+      .toolbar button, .more-menu summary { padding-left: 8px; padding-right: 8px; }
+      .form, body.links-hidden .form { grid-template-columns: 1fr; }
+      .search-box { flex-wrap: wrap; }
+      #taskSearch { min-height: 44px; font-size: 16px; }
+      /* iOS 會在聚焦小於 16px 的欄位時自動放大頁面 */
+      #syncText { min-height: 130px; max-height: 38dvh; font-size: 16px; }
+      .dialog-mask { overflow-y: auto; }
+
+      /* 每筆工作改成卡片：分類｜工作 / 備註 / 連結 / 狀態｜日期｜⋯ */
+      table, thead, tbody { display: block; width: 100%; }
+      thead { display: none; }
+      #list tr { display: grid; grid-template-columns: 45px minmax(0, 1fr) minmax(120px, 140px) 52px; margin-bottom: 8px; overflow: hidden; border: 1px solid var(--line); border-radius: 9px; background: var(--task-color, #fff); }
+      #list tr.menu-open { overflow: visible; }
+      #list td, #list td:first-child, #list td:last-child { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 6px 9px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+      #list td:nth-child(1) { grid-column: 1; justify-content: center; padding-left: 4px; padding-right: 4px; }
+      #list td:nth-child(2) { grid-column: 2 / -1; justify-content: center; }
+      #list td:nth-child(3), #list td:nth-child(4) { grid-column: 1 / -1; }
+      #list td:nth-child(4) { flex-direction: row; align-items: center; }
+      #list td:nth-child(5) { grid-column: 1 / 3; justify-content: center; padding-left: 2px; padding-right: 2px; border-bottom: 0; }
+      #list td:nth-child(6) { grid-column: 3; justify-content: center; padding-left: 4px; padding-right: 4px; border-bottom: 0; border-left: 1px solid var(--line); }
+      #list td.actions-cell { grid-column: 4; align-items: center; justify-content: center; padding: 3px; border-bottom: 0; border-left: 1px solid var(--line); }
+      #list td input, #list td select { min-height: 32px; }
+      #list .status-select { padding: 4px 6px; }
+      .task-menu summary { width: 44px; height: 44px; font-size: 22px; }
+      .menu-panel button { min-height: 44px; }
+    }
+    @media (max-width: 360px) {
+      .view-controls { gap: 4px; }
+      .category-controls, .tools { gap: 4px; }
     }
   </style>
 </head>
-<body>
+<body class="locked">
+  <div id="loginMask" class="login-mask">
+    <form id="loginForm" class="login-card" autocomplete="on" novalidate>
+      <h2>工作待辦</h2>
+      <p id="loginSub" class="login-sub">連線中…</p>
+      <label>工號<input id="loginEmp" autocomplete="username" maxlength="20" spellcheck="false"></label>
+      <label>密碼（4～6 位數字）<input id="loginPin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6"></label>
+      <label id="loginPin2Row" class="hidden">再輸入一次密碼<input id="loginPin2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6"></label>
+      <p id="loginMsg" class="login-msg" role="alert"></p>
+      <button id="loginSubmit" type="submit" class="login-primary" disabled>登入</button>
+      <button id="loginModeToggle" type="button" class="login-link">第一次使用？建立帳號</button>
+    </form>
+  </div>
   <main>
-    <div class="top"><h1>工作待辦<span id="currentViewLabel" style="margin-left: 1em; white-space: nowrap;" aria-live="polite">進行中</span></h1><div class="view-controls"><div class="category-controls"><select id="categoryFilter" aria-label="篩選分類" onchange="categoryFilter = this.value; render()"><option value="">全部分類</option></select><select id="categorySort" aria-label="分類排序" onchange="categorySort = this.value; render()"><option value="">原始順序</option><option value="asc">分類升冪 ↑</option><option value="desc">分類降冪 ↓</option></select></div><div class="tools"><button id="todoBtn" class="primary" onclick="setView('todo')">進行中</button><button id="doneBtn" onclick="setView('done')">已完成</button><button id="holdBtn" onclick="setView('hold')">Hold</button></div></div></div>
-    <div class="toolbar"><button id="addToggle" class="primary" onclick="toggleAddForm()">＋ 新增</button><span class="spacer"></span><button id="linkToggle" onclick="toggleLinks()">隱藏連結</button><button onclick="openSync('export')">匯出</button><button onclick="openSync('import')">匯入</button></div>
-    <section id="addForm" class="form hidden"><input id="custom" placeholder="分類" aria-label="分類"><input id="work" placeholder="工作項目（必填）"><input id="note" placeholder="備註"><input id="taskLink" placeholder="連結或檔案路徑"><select id="status"><option>未開始</option><option>進行中</option><option>等待中</option><option>Hold</option><option>已完成</option></select><input id="date" type="date"><button class="primary" onclick="addTask()">新增</button></section>
-    <div id="empty" class="empty hidden"></div><table id="table"><thead><tr><th id="categoryHeading" style="width:56px" aria-sort="none"><button id="categorySortButton" type="button" onclick="toggleCategorySort()" title="點擊切換分類排序">分類</button></th><th style="width:25%">工作項目</th><th>備註</th><th style="width:12%">連結</th><th style="width:140px">狀態</th><th style="width:140px">日期</th><th style="width:48px">操作</th><th style="width:36px" aria-label="調整順序"></th></tr></thead><tbody id="list"></tbody></table>
+    <div class="top">
+      <h1><span id="currentViewLabel" class="view-label" aria-live="polite">待處理</span></h1>
+      <div class="view-controls">
+        <div class="category-controls">
+          <select id="categoryFilter" aria-label="篩選分類" onchange="categoryFilter = this.value; render()"><option value="">全部分類</option></select>
+          <select id="sortMode" aria-label="排序" onchange="sortMode = this.value; render()">
+            <option value="">原始順序</option>
+            <option value="cat-asc">分類升冪 ↑</option>
+            <option value="cat-desc">分類降冪 ↓</option>
+            <option value="date-asc">日期升冪 ↑</option>
+            <option value="date-desc">日期降冪 ↓</option>
+          </select>
+        </div>
+        <div class="tools"><button id="todoBtn" class="primary" onclick="setView('todo')">待處理</button><button id="doneBtn" onclick="setView('done')">已完成</button><button id="holdBtn" onclick="setView('hold')">Hold</button></div>
+      </div>
+    </div>
+    <div id="accountBar" class="account-bar hidden"><span id="userLabel"></span><span id="syncStatus" class="sync-status"></span><button id="logoutButton" type="button">登出</button></div>
+    <div class="toolbar">
+      <button id="addToggle" class="primary" onclick="toggleAddForm()">＋ 新增</button>
+      <span class="spacer"></span>
+      <button id="cellColorButton" type="button" title="先點選格子；按一下變淡黃，再按一下恢復原色" onclick="toggleSelectedCellYellow()">欄位顏色</button>
+      <details class="menu more-menu">
+        <summary>更多</summary>
+        <div class="menu-panel">
+          <button id="linkToggle" type="button" onclick="toggleLinks()">隱藏連結</button>
+          <button type="button" onclick="openSync('export')">匯出</button>
+          <button type="button" onclick="openSync('import')">匯入</button>
+        </div>
+      </details>
+    </div>
+    <div class="search-box"><input id="taskSearch" type="search" placeholder="搜尋工作、分類或備註" aria-label="搜尋工作、分類或備註" oninput="render()"><span id="searchSummary" role="status" aria-live="polite"></span></div>
+    <section id="addForm" class="form hidden"><input id="custom" placeholder="分類" aria-label="分類"><input id="work" placeholder="工作項目（必填）" aria-label="工作項目"><input id="note" placeholder="備註" aria-label="備註"><input id="taskLink" placeholder="連結或檔案路徑" aria-label="連結或檔案路徑"><select id="status" aria-label="狀態"><option>未開始</option><option>進行中</option><option>等待中</option><option>Hold</option><option>已完成</option></select><input id="date" type="date" aria-label="日期"><button class="primary" onclick="addTask()">新增</button></section>
+    <div id="empty" class="empty hidden"></div>
+    <table id="table">
+      <thead><tr>
+        <th id="categoryHeading" style="width:56px" aria-sort="none"><button id="categorySortButton" class="sort-button" type="button" onclick="toggleSort('cat')" title="點擊切換分類排序">分類</button></th>
+        <th style="width:25%">工作項目</th>
+        <th>備註</th>
+        <th style="width:12%">連結</th>
+        <th style="width:140px">狀態</th>
+        <th id="dateHeading" style="width:140px" aria-sort="none"><button id="dateSortButton" class="sort-button" type="button" onclick="toggleSort('date')" title="點擊切換日期排序">日期</button></th>
+        <th style="width:56px">操作</th>
+      </tr></thead>
+      <tbody id="list"></tbody>
+    </table>
   </main>
   <div id="syncDialog" class="dialog-mask" onclick="if(event.target===this)closeSync()"><div class="dialog"><h2 id="syncTitle"></h2><p id="syncHelp"></p><label id="importMode" class="import-option hidden"><input id="merge" type="checkbox"> 保留目前資料</label><textarea id="syncText" spellcheck="false"></textarea><div class="actions"><button onclick="closeSync()">取消</button><button id="copyButton" class="primary" onclick="copyExport()">複製到剪貼簿</button><button id="importButton" class="primary hidden" onclick="importTasks()">確認匯入</button></div></div></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script>
-    const storageKey = 'Engineering_Work_List', linkDisplayKey = 'Engineering_Work_List_show_links', statuses = ['未開始', '進行中', '等待中', 'Hold', '已完成']; let tasks = loadTasks(), currentView = 'todo', linksVisible = localStorage.getItem(linkDisplayKey) !== 'false';
-    const $ = id => document.getElementById(id), today = () => new Date().toLocaleDateString('en-CA'), escapeHtml = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-    let categoryFilter = '', categorySort = '';
-    function normalise(item) { return { custom: '', work: '', note: '', link: '', status: '未開始', date: '', color: '#ffffff', ...item, additionalNotes: Array.isArray(item?.additionalNotes) ? item.additionalNotes.filter(note => typeof note === 'string') : [], status: statuses.includes(item?.status) ? item.status : '未開始' }; }
-    function loadTasks() { try { const value = JSON.parse(localStorage.getItem(storageKey) || '[]'); return Array.isArray(value) ? value.map(normalise) : []; } catch { return []; } } function save() { localStorage.setItem(storageKey, JSON.stringify(tasks, (key, value) => key === 'additionalNotes' ? value.filter(note => note.trim()) : value)); }
-    function addTask() { const task = normalise({ custom: $('custom').value.trim(), work: $('work').value.trim(), note: $('note').value.trim(), link: $('taskLink').value.trim(), status: $('status').value, date: $('date').value || today() }); if (!task.work) return alert('請輸入工作項目。'); tasks.push(task); save(); $('custom').value = $('work').value = $('note').value = $('taskLink').value = ''; $('date').value = today(); render(); }
+    const storageKey = 'Engineering_Work_List', linkDisplayKey = 'Engineering_Work_List_show_links', statuses = ['未開始', '進行中', '等待中', 'Hold', '已完成'];
+    const viewLabels = { todo: '待處理', done: '已完成', hold: 'Hold' };
+    const emptyTexts = { todo: '尚無待處理的工作。', done: '尚無已完成的待辦。', hold: '尚無 Hold 的待辦。' };
+    const rowColors = [['#ffffff', '白'], ['#dff2e5', '淡綠'], ['#eef5d0', '淡萊姆'], ['#fbe6d8', '淡橘'], ['#ecece6', '淡灰']];
+    let tasks = loadTasks(), currentView = 'todo', linksVisible = localStorage.getItem(linkDisplayKey) !== 'false';
+    let categoryFilter = '', sortMode = '';
+    const $ = id => document.getElementById(id);
+    // 日期一律以台灣時間判斷，格式 YYYY-MM-DD
+    const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Taipei' });
+    const escapeHtml = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+
+    // ===== 資料 =====
+    function normalise(item) { return { custom: '', work: '', note: '', link: '', status: '未開始', date: '', color: '#ffffff', ...item, additionalNotes: Array.isArray(item?.additionalNotes) ? item.additionalNotes.filter(note => typeof note === 'string') : [], yellowCells: Array.isArray(item?.yellowCells) ? item.yellowCells.filter(field => typeof field === 'string') : [], status: statuses.includes(item?.status) ? item.status : '未開始' }; }
+    function loadTasks() { try { const value = JSON.parse(localStorage.getItem(storageKey) || '[]'); return Array.isArray(value) ? value.map(normalise) : []; } catch { return []; } }
+    function save() {
+      localStorage.setItem(storageKey, JSON.stringify(serializeTasks()));
+      // 有登入雲端時，通知同步程式上傳（見最下方「雲端同步」）
+      window.onTasksSaved?.();
+    }
+    function serializeTasks() {
+      // 存檔時去掉空白備註框，並同步調整黃色標記的框編號，避免標記跑到別的框
+      return tasks.map(task => {
+        const kept = [], indexMap = {};
+        (task.additionalNotes || []).forEach((note, i) => { if (note.trim()) { indexMap[i] = kept.length; kept.push(note); } });
+        const yellowCells = (task.yellowCells || []).flatMap(field => !field.startsWith('note:') ? [field] : indexMap[field.slice(5)] === undefined ? [] : ['note:' + indexMap[field.slice(5)]]);
+        return { ...task, additionalNotes: kept, yellowCells };
+      });
+    }
+
+    // ===== 頁面內提示（取代彈出視窗，幾秒後自動消失） =====
+    let toastTimer;
+    function toast(message, tone = '') {
+      const el = $('toast');
+      el.textContent = message; el.dataset.tone = tone; el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), tone === 'warn' ? 3000 : 2000);
+    }
+
+    // ===== 新增、編輯、刪除 =====
+    function addTask() {
+      const task = normalise({ custom: $('custom').value.trim(), work: $('work').value.trim(), note: $('note').value.trim(), link: $('taskLink').value.trim(), status: $('status').value, date: $('date').value || today() });
+      if (!task.work) { toast('請輸入工作項目。', 'warn'); $('work').focus(); return; }
+      tasks.push(task); save();
+      $('custom').value = $('work').value = $('note').value = $('taskLink').value = ''; $('date').value = today();
+      render(); toast('已新增。'); $('work').focus();
+    }
+    // 新增表單任一欄按 Enter 就送出（輸入法選字中的 Enter 不算）
+    $('addForm').addEventListener('keydown', event => {
+      if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229 || !event.target.matches('input')) return;
+      event.preventDefault(); addTask();
+    });
     function noteField(index, noteIndex, value) {
       return `<textarea class="extra-note" rows="1" aria-label="新增備註" data-note-index="${noteIndex}" placeholder="輸入備註" oninput="updateNote(${index}, this)">${escapeHtml(value)}</textarea>`;
     }
@@ -222,34 +332,112 @@
       resizeTaskField(field);
       save();
     }
-    function editTask(index, field, value) { tasks[index][field] = value; save(); render(); } function resizeTaskField(field) { field.style.height = 'auto'; const style = getComputedStyle(field); const borderHeight = parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth); field.style.height = `${Math.ceil(field.scrollHeight + borderHeight)}px`; } function deleteTask(index) { if (confirm('確定要刪除這筆待辦嗎？')) { tasks.splice(index, 1); save(); render(); } } function setView(value) { currentView = value; categoryFilter = ''; render(); } function toggleLinks() { linksVisible = !linksVisible; localStorage.setItem(linkDisplayKey, linksVisible); render(); } function toggleAddForm() { const closed = $('addForm').classList.toggle('hidden'); $('addToggle').textContent = closed ? '＋ 新增' : '收合'; if (!closed) $('work').focus(); }
-    function editLink(index) { const value = prompt('請輸入連結或檔案路徑：', tasks[index].link || ''); if (value !== null) editTask(index, 'link', value.trim()); } function copyLink(index) { const value = tasks[index].link || ''; if (!value) return alert('這筆待辦尚未設定連結。'); copyText(value, '連結已複製，可貼到 LINE 或瀏覽器。'); }
-    async function copyText(value, message) { try { if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(value); else { const area = document.createElement('textarea'); area.value = value; document.body.append(area); area.select(); if (!document.execCommand('copy')) throw new Error('Copy failed'); area.remove(); } if (message) alert(message); return true; } catch { alert('複製失敗，請手動複製文字。'); return false; } } function statusOptions(value) { return statuses.map(s => `<option ${s === value ? 'selected' : ''}>${s}</option>`).join(''); }
+    function editTask(index, field, value) { tasks[index][field] = value; save(); render(); }
+    function resizeTaskField(field) { field.style.height = 'auto'; const style = getComputedStyle(field); const borderHeight = parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth); field.style.height = `${Math.ceil(field.scrollHeight + borderHeight)}px`; }
+    function deleteTask(index) { if (confirm('確定要刪除這筆待辦嗎？')) { tasks.splice(index, 1); selectedColorCell = null; save(); render(); } }
+    function setView(value) { currentView = value; categoryFilter = ''; render(); }
+    function toggleLinks() { linksVisible = !linksVisible; localStorage.setItem(linkDisplayKey, linksVisible); render(); }
+    function toggleAddForm() { const closed = $('addForm').classList.toggle('hidden'); $('addToggle').textContent = closed ? '＋ 新增' : '收合'; if (!closed) $('work').focus(); }
+    function editLink(index) { const value = prompt('請輸入連結或檔案路徑：', tasks[index].link || ''); if (value !== null) editTask(index, 'link', value.trim()); }
+    function copyLink(index) { const value = tasks[index].link || ''; if (!value) return toast('這筆待辦尚未設定連結。', 'warn'); copyText(value, '連結已複製，可貼到 LINE 或瀏覽器。'); }
+    async function copyText(value, message) {
+      try {
+        if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(value);
+        else { const area = document.createElement('textarea'); area.value = value; document.body.append(area); area.select(); if (!document.execCommand('copy')) throw new Error('Copy failed'); area.remove(); }
+        if (message) toast(message);
+        return true;
+      } catch { toast('複製失敗，請手動複製文字。', 'warn'); return false; }
+    }
+    function statusOptions(value) { return statuses.map(s => `<option ${s === value ? 'selected' : ''}>${s}</option>`).join(''); }
+
+    // ===== 篩選與排序 =====
     const categoryValue = task => String(task.custom ?? '').trim();
     const categoryCompare = (a, b) => a.localeCompare(b, 'zh-Hant', { numeric: true, sensitivity: 'base' });
+    function matchesView(task, view) { return view === 'done' ? task.status === '已完成' : view === 'hold' ? task.status === 'Hold' : task.status !== '已完成' && task.status !== 'Hold'; }
     function updateCategoryControls() {
       const categories = [...new Set(tasks.map(normalise).filter(task => matchesView(task, currentView)).map(categoryValue))].sort(categoryCompare);
       if (categoryFilter && !categories.includes(categoryFilter.slice(2))) categoryFilter = '';
       $('categoryFilter').innerHTML = '<option value="">全部分類</option>' + categories.map(value => `<option value="${escapeHtml('c:' + value)}">${escapeHtml(value || '未分類')}</option>`).join('');
       $('categoryFilter').value = categoryFilter;
-      $('categorySort').value = categorySort;
-      $('categoryHeading').setAttribute('aria-sort', categorySort === 'asc' ? 'ascending' : categorySort === 'desc' ? 'descending' : 'none');
-      $('categorySortButton').textContent = '分類' + (categorySort === 'asc' ? ' ↑' : categorySort === 'desc' ? ' ↓' : '');
+      $('sortMode').value = sortMode;
+      const [key, dir] = sortMode.split('-'), arrow = dir === 'asc' ? ' ↑' : dir === 'desc' ? ' ↓' : '', aria = dir === 'asc' ? 'ascending' : 'descending';
+      $('categorySortButton').textContent = '分類' + (key === 'cat' ? arrow : '');
+      $('dateSortButton').textContent = '日期' + (key === 'date' ? arrow : '');
+      $('categoryHeading').setAttribute('aria-sort', key === 'cat' ? aria : 'none');
+      $('dateHeading').setAttribute('aria-sort', key === 'date' ? aria : 'none');
     }
-    function toggleCategorySort() {
-      categorySort = categorySort === '' ? 'asc' : categorySort === 'asc' ? 'desc' : '';
+    // 點表頭：不排序 → 升冪 → 降冪 → 不排序
+    function toggleSort(key) {
+      const order = ['', key + '-asc', key + '-desc'], i = order.indexOf(sortMode);
+      sortMode = i < 0 ? order[1] : order[(i + 1) % 3];
       render();
     }
-    function categoryRows(rows) {
-      const filtered = rows.filter(({task}) => !categoryFilter || categoryValue(task) === categoryFilter.slice(2));
-      if (categorySort) filtered.sort((a, b) => categoryCompare(categoryValue(a.task), categoryValue(b.task)) * (categorySort === 'asc' ? 1 : -1) || a.index - b.index);
-      return filtered;
+    function sortRows(rows) {
+      if (!sortMode) return rows;
+      const [key, dir] = sortMode.split('-'), sign = dir === 'asc' ? 1 : -1;
+      return rows.sort((a, b) => {
+        if (key === 'date') {
+          const da = a.task.date, db = b.task.date;
+          if (!da !== !db) return da ? -1 : 1;   // 沒填日期的一律排最後
+          return (da < db ? -1 : da > db ? 1 : 0) * sign || a.index - b.index;
+        }
+        return categoryCompare(categoryValue(a.task), categoryValue(b.task)) * sign || a.index - b.index;
+      });
     }
-    function matchesView(task, view) { return view === 'done' ? task.status === '已完成' : view === 'hold' ? task.status === 'Hold' : task.status !== '已完成' && task.status !== 'Hold'; }
-    function render() { $('currentViewLabel').textContent = currentView === 'done' ? '已完成' : currentView === 'hold' ? 'Hold' : '進行中'; $('todoBtn').classList.toggle('hidden', currentView === 'todo'); $('doneBtn').classList.toggle('hidden', currentView === 'done'); $('holdBtn').classList.toggle('hidden', currentView === 'hold'); updateCategoryControls(); const rows = categoryRows(tasks.map((task, index) => ({ task: normalise(task), index })).filter(x => matchesView(x.task, currentView))); document.body.classList.toggle('links-hidden', !linksVisible); $('linkToggle').textContent = linksVisible ? '隱藏連結' : '顯示連結'; $('todoBtn').classList.toggle('primary', currentView === 'todo'); $('doneBtn').classList.toggle('primary', currentView === 'done'); $('holdBtn').classList.toggle('primary', currentView === 'hold'); $('empty').textContent = currentView === 'done' ? '尚無已完成的待辦。' : currentView === 'hold' ? '尚無 Hold 的待辦。' : '尚無進行中的待辦。'; $('empty').classList.toggle('hidden', rows.length > 0); $('table').classList.toggle('hidden', rows.length === 0); $('list').innerHTML = rows.map(({task, index}, position) => `<tr style="background:${escapeHtml(task.color)}"><td data-label="分類"><textarea rows="1" aria-label="分類" oninput="resizeTaskField(this)" onchange="editTask(${index}, 'custom', this.value)">${escapeHtml(task.custom)}</textarea></td><td data-label="工作"><textarea rows="1" oninput="resizeTaskField(this)" onchange="editTask(${index}, 'work', this.value)">${escapeHtml(task.work)}</textarea></td><td data-label="備註"><textarea rows="1" oninput="resizeTaskField(this)" onchange="editTask(${index}, 'note', this.value)">${escapeHtml(task.note)}</textarea>${(task.additionalNotes || []).map((value, noteIndex) => noteField(index, noteIndex, value)).join('')}<button type="button" class="link add-note" data-task-index="${index}" onclick="addNote(${index})">＋ 新增</button></td><td data-label="連結">${task.link ? `<button class="link" onclick="copyLink(${index})">複製</button>　` : ''}<button class="link" onclick="editLink(${index})">編輯</button></td><td data-label="狀態"><select class="status-select" value="${escapeHtml(task.status)}" onchange="editTask(${index}, 'status', this.value)">${statusOptions(task.status)}</select></td><td data-label="日期"><input type="date" value="${escapeHtml(task.date)}" onchange="editTask(${index}, 'date', this.value)"></td><td class="actions-cell"><input class="color" type="color" value="${escapeHtml(task.color)}" title="列顏色" onchange="editTask(${index}, 'color', this.value)"><button class="danger" onclick="deleteTask(${index})">刪除</button></td><td class="move-cell"><button type="button" class="move-button" aria-label="上移" title="上移" onclick="moveTask(${index}, -1)" ${position === 0 ? 'disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg></button><button type="button" class="move-button" aria-label="下移" title="下移" onclick="moveTask(${index}, 1)" ${position === rows.length - 1 ? 'disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7" /></svg></button></td></tr>`).join(''); $('list').querySelectorAll('textarea').forEach(resizeTaskField); }
+    function visibleRows() {
+      const query = $('taskSearch').value.trim().toLocaleLowerCase();
+      return sortRows(tasks.map((task, index) => ({ task: normalise(task), index })).filter(({task}) =>
+        matchesView(task, currentView)
+        && (!categoryFilter || categoryValue(task) === categoryFilter.slice(2))
+        && (!query || [task.work, task.custom, task.note, ...(task.additionalNotes || [])].some(value => String(value ?? '').toLocaleLowerCase().includes(query)))));
+    }
+
+    // ===== 畫面 =====
+    const arrowIcon = path => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}" /></svg>`;
+    function taskMenu(index, task, position, total) {
+      const swatches = rowColors.map(([value, name]) => `<button type="button" class="color-swatch${value === task.color ? ' current' : ''}" style="background:${value}" title="${name}" aria-label="底色：${name}" onclick="editTask(${index}, 'color', '${value}')"></button>`).join('');
+      return `<details class="menu task-menu"><summary aria-label="工作操作" title="工作操作">⋯</summary><div class="menu-panel">`
+        + `<div class="menu-label">底色</div><div class="swatches">${swatches}</div>`
+        + `<button type="button" class="move-button" onclick="moveTask(${index}, -1)" ${position === 0 ? 'disabled' : ''}>${arrowIcon('M12 19V5M5 12l7-7 7 7')}上移</button>`
+        + `<button type="button" class="move-button" onclick="moveTask(${index}, 1)" ${position === total - 1 ? 'disabled' : ''}>${arrowIcon('M12 5v14M5 12l7 7 7-7')}下移</button>`
+        + `<button type="button" class="danger" onclick="deleteTask(${index})">刪除</button></div></details>`;
+    }
+    function dateField(index, task, todayText) {
+      const open = task.status !== '已完成' && task.date;
+      const overdue = open && task.date < todayText, dueToday = open && task.date === todayText;
+      const cls = overdue ? 'overdue' : dueToday ? 'due-today' : '', title = overdue ? '已逾期' : dueToday ? '今天到期' : '';
+      return `<input type="date" class="${cls}" title="${title}" value="${escapeHtml(task.date)}" onchange="editTask(${index}, 'date', this.value)">`;
+    }
+    function render() {
+      $('currentViewLabel').textContent = viewLabels[currentView];
+      [['todoBtn', 'todo'], ['doneBtn', 'done'], ['holdBtn', 'hold']].forEach(([id, view]) => {
+        const button = $(id), count = tasks.filter(task => matchesView(normalise(task), view)).length;
+        button.innerHTML = `${viewLabels[view]}<span class="view-count">${count}</span>`;
+        button.classList.toggle('primary', currentView === view);
+        button.setAttribute('aria-pressed', String(currentView === view));
+      });
+      updateCategoryControls();
+      document.body.classList.toggle('links-hidden', !linksVisible);
+      $('linkToggle').textContent = linksVisible ? '隱藏連結' : '顯示連結';
+      const rows = visibleRows(), filtering = $('taskSearch').value.trim() || categoryFilter, todayText = today();
+      $('searchSummary').textContent = `顯示 ${rows.length} 筆`;
+      $('empty').textContent = filtering ? '沒有符合條件的工作，請調整搜尋或分類。' : emptyTexts[currentView];
+      $('empty').classList.toggle('hidden', rows.length > 0);
+      $('table').classList.toggle('hidden', rows.length === 0);
+      $('list').innerHTML = rows.map(({task, index}, position) => `<tr data-index="${index}" style="--task-color:${escapeHtml(task.color)}">`
+        + `<td data-label="分類"><textarea rows="1" aria-label="分類" oninput="resizeTaskField(this)" onchange="editTask(${index}, 'custom', this.value)">${escapeHtml(task.custom)}</textarea></td>`
+        + `<td data-label="工作"><textarea rows="1" aria-label="工作項目" oninput="resizeTaskField(this)" onchange="editTask(${index}, 'work', this.value)">${escapeHtml(task.work)}</textarea></td>`
+        + `<td data-label="備註"><textarea rows="1" aria-label="備註" oninput="resizeTaskField(this)" onchange="editTask(${index}, 'note', this.value)">${escapeHtml(task.note)}</textarea>${(task.additionalNotes || []).map((value, noteIndex) => noteField(index, noteIndex, value)).join('')}<button type="button" class="link add-note" data-task-index="${index}" onclick="addNote(${index})">＋ 新增</button></td>`
+        + `<td data-label="連結">${task.link ? `<button class="link" onclick="copyLink(${index})">複製</button>　` : ''}<button class="link" onclick="editLink(${index})">編輯</button></td>`
+        + `<td data-label="狀態"><select class="status-select" aria-label="狀態" value="${escapeHtml(task.status)}" onchange="editTask(${index}, 'status', this.value)">${statusOptions(task.status)}</select></td>`
+        + `<td data-label="日期">${dateField(index, task, todayText)}</td>`
+        + `<td class="actions-cell">${taskMenu(index, task, position, rows.length)}</td></tr>`).join('');
+      $('list').querySelectorAll('textarea').forEach(resizeTaskField);
+      applyCellColors();
+    }
     function moveTask(index, direction) {
       if (direction !== -1 && direction !== 1) return;
-      const rows = categoryRows(tasks.map((task, index) => ({ task: normalise(task), index })).filter(row => matchesView(row.task, currentView)));
+      const rows = visibleRows();
       const position = rows.findIndex(row => row.index === index);
       const target = position + direction;
       if (position < 0 || target < 0 || target >= rows.length) return;
@@ -257,57 +445,332 @@
       const ordered = rows.map(row => tasks[row.index]);
       [ordered[position], ordered[target]] = [ordered[target], ordered[position]];
       slots.forEach((slot, offset) => { tasks[slot] = ordered[offset]; });
-      categorySort = '';
+      sortMode = '';
+      selectedColorCell = null;
       save(); render();
     }
-    function openSync(mode) { const exporting = mode === 'export'; $('syncTitle').textContent = exporting ? '匯出待辦資料' : '匯入待辦資料'; $('syncHelp').textContent = exporting ? '' : ''; $('syncText').value = exporting ? JSON.stringify({ app: '工作待辦', version: 1, exportedAt: new Date().toISOString(), tasks }, null, 2) : ''; $('syncText').readOnly = exporting; $('importMode').classList.toggle('hidden', exporting); $('copyButton').classList.toggle('hidden', !exporting); $('importButton').classList.toggle('hidden', exporting); $('syncDialog').classList.add('show'); $('syncText').focus(); if (exporting) $('syncText').select(); }
-    function closeSync() { $('syncDialog').classList.remove('show'); } async function copyExport() { if (await copyText($('syncText').value)) closeSync(); }
-    function importTasks() { let parsed; try { parsed = JSON.parse($('syncText').value.trim()); } catch { return alert('匯入文字格式不正確，請確認是從 LINE 複製完整的匯出內容。'); } const incoming = Array.isArray(parsed) ? parsed : parsed?.tasks; if (!Array.isArray(incoming) || !incoming.every(x => x && typeof x === 'object')) return alert('找不到待辦資料，請貼上本程式匯出的內容。'); const cleaned = incoming.map(normalise); if (!$('merge').checked && !confirm(`將以匯入的 ${cleaned.length} 筆資料取代目前 ${tasks.length} 筆資料，確定嗎？`)) return; tasks = $('merge').checked ? [...tasks, ...cleaned] : cleaned; save(); closeSync(); render(); }
-    function enhanceActions() {
-      const colors = [['#ffffff', ''], ['#dbeafe', ''], ['#dcfce7', ''], ['#fef3c7', ''], ['#fee2e2', '']];
-      $('list').querySelectorAll('tr').forEach(row => {
-        const input = row.querySelector('input[type="color"]');
-        if (!input) return;
-        row.style.setProperty('--task-color', input.value);
-        const picker = document.createElement('div');
-        picker.className = 'color-picker';
-        const trigger = document.createElement('button');
-        trigger.type = 'button';
-        trigger.className = 'color task-color';
-        trigger.title = '變更底色';
-        trigger.style.backgroundColor = input.value;
-        const palette = document.createElement('div');
-        palette.className = 'color-palette';
-        colors.forEach(([value]) => {
-          const swatch = document.createElement('button');
-          swatch.type = 'button'; swatch.className = 'color-swatch';
-          swatch.style.backgroundColor = value;
-          swatch.onclick = () => {
-            row.style.setProperty('--task-color', value);
-            editTask(Number(input.getAttribute('onchange').match(/editTask\((\d+)/)[1]), 'color', value);
-          };
-          palette.append(swatch);
-        });
-        trigger.onclick = () => {
-          const isOpen = picker.classList.toggle('show');
-          row.classList.toggle('palette-open', isOpen);
-        };
-        picker.append(trigger, palette);
-        input.replaceWith(picker);
-      });
+
+    // ===== 下拉選單：一次只開一個、點外面或按 Esc 關閉、下方空間不夠就往上開 =====
+    document.addEventListener('toggle', event => {
+      const menu = event.target;
+      if (!menu.matches?.('details.menu')) return;
+      menu.closest('tr')?.classList.toggle('menu-open', menu.open);
+      if (!menu.open) return;
+      document.querySelectorAll('details.menu[open]').forEach(other => { if (other !== menu) other.open = false; });
+      menu.classList.remove('up');
+      const panel = menu.querySelector('.menu-panel').getBoundingClientRect();
+      if (panel.bottom > innerHeight && menu.getBoundingClientRect().top > panel.height + 8) menu.classList.add('up');
+    }, true);
+    document.addEventListener('pointerdown', event => {
+      document.querySelectorAll('details.menu[open]').forEach(menu => { if (!menu.contains(event.target)) menu.open = false; });
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') document.querySelectorAll('details.menu[open]').forEach(menu => { menu.open = false; menu.querySelector('summary').focus(); });
+    });
+    document.querySelectorAll('.more-menu .menu-panel button').forEach(button => button.addEventListener('click', () => { button.closest('details').open = false; }));
+
+    // ===== 匯出／匯入 =====
+    function openSync(mode) { const exporting = mode === 'export'; $('syncTitle').textContent = exporting ? '匯出待辦資料' : '匯入待辦資料'; $('syncHelp').textContent = ''; $('syncText').value = exporting ? JSON.stringify({ app: '工作待辦', version: 1, exportedAt: new Date().toISOString(), tasks }, null, 2) : ''; $('syncText').readOnly = exporting; $('importMode').classList.toggle('hidden', exporting); $('copyButton').classList.toggle('hidden', !exporting); $('importButton').classList.toggle('hidden', exporting); $('syncDialog').classList.add('show'); $('syncText').focus(); if (exporting) $('syncText').select(); }
+    function closeSync() { $('syncDialog').classList.remove('show'); }
+    async function copyExport() { if (await copyText($('syncText').value, '已複製到剪貼簿。')) closeSync(); }
+    function importTasks() {
+      let parsed;
+      try { parsed = JSON.parse($('syncText').value.trim()); } catch { return toast('匯入文字格式不正確，請確認是從 LINE 複製完整的匯出內容。', 'warn'); }
+      const incoming = Array.isArray(parsed) ? parsed : parsed?.tasks;
+      if (!Array.isArray(incoming) || !incoming.every(x => x && typeof x === 'object')) return toast('找不到待辦資料，請貼上本程式匯出的內容。', 'warn');
+      const cleaned = incoming.map(normalise);
+      if (!$('merge').checked && !confirm(`將以匯入的 ${cleaned.length} 筆資料取代目前 ${tasks.length} 筆資料，確定嗎？`)) return;
+      tasks = $('merge').checked ? [...tasks, ...cleaned] : cleaned;
+      save(); closeSync(); render(); toast(`已匯入 ${cleaned.length} 筆。`);
     }
-    const baseRender = render;
-    render = function () { baseRender(); enhanceActions(); };
+
+    // ===== 欄位顏色：先點選格子，按「欄位顏色」變淡黃，再按一次恢復原色 =====
+    const cellFields = { '分類': 'custom', '工作': 'work', '備註': 'note', '連結': 'link', '狀態': 'status', '日期': 'date' };
+    let selectedColorCell = null;
+    function cellContext(target) {
+      const cell = target?.closest?.('#list td[data-label]'), row = cell?.closest('tr[data-index]');
+      let field = cell && cellFields[cell.dataset.label];
+      if (field === 'note') {
+        // 備註欄有多個框，每個框各自算一格；點到框以外的地方不改變選取
+        const box = target.closest('textarea');
+        if (!box) return null;
+        field = box.dataset.noteIndex !== undefined ? 'note:' + box.dataset.noteIndex : 'note';
+      }
+      return field && row ? { index: Number(row.dataset.index), field } : null;
+    }
+    // 找出某一格實際要上色的元素：備註是單一個框，其他欄位是整個儲存格
+    function cellTargets(row) {
+      const targets = [];
+      row.querySelectorAll('td[data-label]').forEach(cell => {
+        const field = cellFields[cell.dataset.label];
+        if (field !== 'note') return targets.push([field, cell]);
+        cell.querySelectorAll('textarea').forEach(box => targets.push([box.dataset.noteIndex !== undefined ? 'note:' + box.dataset.noteIndex : 'note', box]));
+      });
+      return targets;
+    }
+    function rememberColorCell(event) {
+      const context = cellContext(event.target);
+      if (!context) return;
+      selectedColorCell = context;
+      markSelectedCell();
+    }
+    function markSelectedCell() {
+      $('list').querySelectorAll('.cell-selected').forEach(cell => cell.classList.remove('cell-selected'));
+      if (!selectedColorCell) return;
+      const row = $('list').querySelector(`tr[data-index="${selectedColorCell.index}"]`);
+      if (row) cellTargets(row).find(([field]) => field === selectedColorCell.field)?.[1].classList.add('cell-selected');
+    }
+    function toggleSelectedCellYellow() {
+      const context = selectedColorCell, task = context && tasks[context.index];
+      if (!task) return toast('請先點選要標記的格子。', 'warn');
+      const marks = Array.isArray(task.yellowCells) ? task.yellowCells : [];
+      task.yellowCells = marks.includes(context.field) ? marks.filter(field => field !== context.field) : [...marks, context.field];
+      save(); render();
+    }
+    function applyCellColors() {
+      $('list').querySelectorAll('tr[data-index]').forEach(row => {
+        const marks = tasks[Number(row.dataset.index)]?.yellowCells || [];
+        cellTargets(row).forEach(([field, element]) => element.classList.toggle('cell-yellow', marks.includes(field)));
+      });
+      markSelectedCell();
+    }
+    document.addEventListener('focusin', rememberColorCell, true);
+    document.addEventListener('pointerdown', rememberColorCell, true);
+
+    // 視窗寬度改變時重新計算文字欄高度
     let lastListWidth = -1;
-    const listResizeObserver = new ResizeObserver(entries => {
+    new ResizeObserver(entries => {
       const width = entries[0].contentRect.width;
       if (width === lastListWidth) return;
       lastListWidth = width;
       $('list').querySelectorAll('textarea').forEach(resizeTaskField);
-    });
-    listResizeObserver.observe($('table'));
+    }).observe($('table'));
     document.fonts.ready.then(() => $('list').querySelectorAll('textarea').forEach(resizeTaskField));
     $('date').value = today(); render();
+  </script>
+  <script>
+    // 從「每日清單」開啟時（網址帶 ?from=每日清單&item=xx），顯示「確認完成」按鈕
+    (function () {
+      const params = new URLSearchParams(location.search);
+      if (params.get('from') !== '每日清單' || !params.get('item')) return;
+      const item = params.get('item');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = '確認完成，回每日清單';
+      btn.style.cssText = 'position:fixed;right:20px;bottom:20px;z-index:20;padding:12px 20px;font-size:16px;font-weight:bold;color:#fff;background:#1b6b4b;border:0;border-radius:10px;box-shadow:0 4px 12px #0003;cursor:pointer;';
+      btn.onclick = function () {
+        const msg = { type: '每日清單-完成', item: item, at: Date.now() };
+        try { if (window.opener) window.opener.postMessage(msg, '*'); } catch (e) {}
+        try { localStorage.setItem('每日清單-外部完成', JSON.stringify(msg)); } catch (e) {}
+        window.close();
+        // 若瀏覽器不允許關閉（例如不是由清單開啟），提示手動關閉
+        setTimeout(function () { btn.textContent = '已回報完成，請關閉此分頁'; btn.disabled = true; }, 300);
+      };
+      document.body.appendChild(btn);
+    })();
+  </script>
+  <script>
+    // Firebase 設定碼：依「工作代辦-Firebase設定步驟.html」取得後貼在這裡。
+    // 這是「連哪個專案」的識別碼，不是密碼，可以公開；資料安全由 Firebase 權限規則把關。
+    // 保持 null 時，網頁以單機模式運作（不用登入，資料只存在這台裝置）。
+    window.FIREBASE_CONFIG = null;
+  </script>
+  <script type="module">
+    // ===== 雲端同步：工號＋密碼登入，每個工號各自一份清單 =====
+    const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
+    const ownerKey = 'Engineering_Work_List_owner';   // 這台裝置目前暫存的是哪個工號的資料
+    const dirtyKey = 'Engineering_Work_List_dirty';   // 有修改還沒上傳到雲端
+    const emailDomain = '@worklist.example.com';      // 工號轉成 Firebase 帳號用，不會寄信
+    const s = { app: null, authApi: null, fs: null, auth: null, db: null, empId: '', docRef: null, unsubscribe: null, timer: null, version: 0, pendingRemote: null, synced: false, creating: false };
+
+    const toEmail = empId => empId + emailDomain;
+    const toPassword = pin => `wl-${pin}-todo`;       // Firebase 密碼至少 6 碼，固定加前後字串
+    const plain = value => JSON.parse(JSON.stringify(value));
+    const isDirty = () => !!localStorage.getItem(dirtyKey);
+    function setStatus(text, tone = '') { $('syncStatus').textContent = text; $('syncStatus').dataset.tone = tone; }
+    function loginMessage(text) { $('loginMsg').textContent = text || ''; }
+    function lockApp() { document.body.classList.add('locked'); }
+    function unlockApp() { document.body.classList.remove('locked'); }
+    function setSubmit(busyLabel) { $('loginSubmit').disabled = !!busyLabel || !s.auth; $('loginSubmit').textContent = busyLabel || (s.creating ? '建立帳號' : '登入'); }
+
+    // 內容完全相同的待辦視為重複
+    function taskKey(task) { const t = normalise(task); return JSON.stringify([t.custom, t.work, t.note, t.link, t.status, t.date, t.color, t.additionalNotes.filter(note => note.trim()), [...t.yellowCells].sort()]); }
+    function dedupe(list) { const seen = new Set(); return list.filter(task => { const key = taskKey(task); if (seen.has(key)) return false; seen.add(key); return true; }); }
+
+    // 套用一份清單到畫面與本機暫存（不觸發上傳）
+    function applyTasks(list) { tasks = list.map(normalise); localStorage.setItem(storageKey, JSON.stringify(serializeTasks())); render(); }
+
+    // 正在輸入時不要被別台裝置的更新打斷，等離開欄位再套用
+    function editingList() { const el = document.activeElement; return !!el && $('list').contains(el) && el.matches('textarea, input'); }
+    function receiveRemote(list) {
+      if (isDirty()) return;   // 本機有尚未上傳的修改，以本機為準
+      if (JSON.stringify(plain(list)) === JSON.stringify(plain(serializeTasks()))) return;
+      if (editingList()) { s.pendingRemote = list; return; }
+      applyTasks(list);
+    }
+    document.addEventListener('focusout', () => setTimeout(() => {
+      if (!s.pendingRemote || editingList()) return;
+      const list = s.pendingRemote; s.pendingRemote = null; receiveRemote(list);
+    }, 0));
+
+    // 每次存檔後 0.8 秒上傳（連續修改只上傳一次）
+    window.onTasksSaved = () => {
+      if (!localStorage.getItem(ownerKey)) return;
+      localStorage.setItem(dirtyKey, '1');
+      s.version++;
+      if (!s.docRef) return setStatus('離線模式，修改先存在這台裝置', 'warn');
+      clearTimeout(s.timer);
+      setStatus('尚未上傳…');
+      s.timer = setTimeout(push, 800);
+    };
+    async function push() {
+      if (!s.docRef) return;
+      const version = s.version;
+      setStatus(navigator.onLine ? '同步中…' : '離線中，連上網後自動上傳', navigator.onLine ? '' : 'warn');
+      try {
+        await s.fs.setDoc(s.docRef, { tasks: plain(serializeTasks()), updatedAt: s.fs.serverTimestamp() });
+        if (version === s.version) localStorage.removeItem(dirtyKey);
+        setStatus('已同步', 'ok');
+      } catch (error) {
+        console.error(error);
+        setStatus(error.code === 'permission-denied' ? '雲端拒絕存取，請確認權限規則' : '上傳失敗，稍後自動重試', 'warn');
+        clearTimeout(s.timer); s.timer = setTimeout(push, 15000);
+      }
+    }
+    addEventListener('online', () => { if (s.docRef && !s.synced) syncInitial(); else if (s.docRef && isDirty()) push(); });
+    addEventListener('offline', () => { if (s.docRef) setStatus('離線中，修改先存在這台裝置', 'warn'); });
+
+    // 登入後：先顯示本機暫存，再和雲端對齊
+    function startSession(user) {
+      const empId = user.email.slice(0, -emailDomain.length);
+      if (s.empId === empId) return;
+      s.empId = empId;
+      s.docRef = s.fs.doc(s.db, 'worklists', empId);
+      const owner = localStorage.getItem(ownerKey);
+      if (owner && owner !== empId) {
+        // 這台裝置上次是別的工號：丟掉那份暫存
+        [storageKey, dirtyKey].forEach(key => localStorage.removeItem(key));
+        localStorage.setItem(ownerKey, empId);
+        tasks = [];
+      } else {
+        tasks = loadTasks();
+      }
+      $('userLabel').textContent = '工號 ' + empId;
+      $('accountBar').classList.remove('hidden');
+      unlockApp(); render();
+      syncInitial();
+    }
+    async function syncInitial() {
+      setStatus('連線中…');
+      let snap;
+      try { snap = await s.fs.getDoc(s.docRef); }
+      catch (error) {
+        console.error(error);
+        setStatus(error.code === 'permission-denied' ? '雲端拒絕存取，請確認權限規則' : '無法連線雲端，先使用這台裝置的資料', 'warn');
+        return;
+      }
+      if (!s.docRef) return;
+      const remote = snap.exists() ? (snap.data().tasks || []) : [];
+      if (!localStorage.getItem(ownerKey)) {
+        // 這台裝置第一次登入：把瀏覽器裡原有的清單合併上傳，內容相同的只留一筆
+        const merged = dedupe([...remote, ...serializeTasks()]);
+        localStorage.setItem(ownerKey, s.empId);
+        applyTasks(merged);
+        if (merged.length !== remote.length || !snap.exists()) { localStorage.setItem(dirtyKey, '1'); s.version++; push(); }
+      } else if (isDirty()) {
+        push();   // 離線時改過的東西，現在補上傳
+      } else {
+        applyTasks(remote);
+      }
+      s.synced = true;
+      if (!isDirty()) setStatus('已同步', 'ok');
+      s.unsubscribe = s.fs.onSnapshot(s.docRef, docSnap => {
+        if (docSnap.metadata.hasPendingWrites) return;
+        receiveRemote(docSnap.exists() ? (docSnap.data().tasks || []) : []);
+        if (!isDirty()) setStatus('已同步', 'ok');
+      }, error => { console.error(error); setStatus('同步中斷，請重新整理', 'warn'); });
+    }
+
+    function endSession() {
+      s.unsubscribe?.(); clearTimeout(s.timer);
+      Object.assign(s, { empId: '', docRef: null, unsubscribe: null, synced: false, pendingRemote: null });
+      [storageKey, ownerKey, dirtyKey].forEach(key => localStorage.removeItem(key));
+      tasks = []; render();
+      $('accountBar').classList.add('hidden');
+      lockApp();
+    }
+    $('logoutButton').onclick = async () => {
+      if (isDirty() && !confirm('還有修改尚未上傳到雲端，登出會遺失這些修改。確定要登出嗎？')) return;
+      endSession();
+      if (s.auth) await s.authApi.signOut(s.auth);
+      $('loginPin').value = '';
+      $('loginEmp').focus();
+    };
+
+    function authMessage(code) {
+      if (['auth/invalid-credential', 'auth/invalid-login-credentials', 'auth/wrong-password', 'auth/user-not-found'].includes(code)) return '工號或密碼錯誤。第一次使用請按「建立帳號」。';
+      return ({
+        'auth/email-already-in-use': '這個工號已經建立過帳號，請直接登入。',
+        'auth/too-many-requests': '嘗試次數過多，請稍後再試。',
+        'auth/network-request-failed': '無法連線，請確認網路。',
+        'auth/operation-not-allowed': 'Firebase 尚未開啟「電子郵件/密碼」登入。'
+      })[code] || `登入失敗（${code}）`;
+    }
+    $('loginModeToggle').onclick = () => {
+      s.creating = !s.creating;
+      $('loginPin2Row').classList.toggle('hidden', !s.creating);
+      $('loginPin').autocomplete = s.creating ? 'new-password' : 'current-password';
+      $('loginSub').textContent = s.creating ? '輸入工號，自己設定 4～6 位數字密碼' : '請輸入工號與密碼';
+      $('loginModeToggle').textContent = s.creating ? '已經有帳號？直接登入' : '第一次使用？建立帳號';
+      loginMessage(''); setSubmit();
+    };
+    $('loginForm').onsubmit = async event => {
+      event.preventDefault(); loginMessage('');
+      const empId = $('loginEmp').value.trim().toLowerCase(), pin = $('loginPin').value.trim();
+      if (!/^[a-z0-9_-]{2,20}$/.test(empId)) return loginMessage('工號請輸入英文字母或數字，2～20 字。');
+      if (!/^\d{4,6}$/.test(pin)) return loginMessage('密碼需為 4～6 位數字。');
+      if (s.creating && pin !== $('loginPin2').value.trim()) return loginMessage('兩次輸入的密碼不一樣。');
+      if (!s.auth) return loginMessage('雲端服務尚未載入，請確認網路後重新整理。');
+      setSubmit(s.creating ? '建立中…' : '登入中…');
+      try {
+        const login = s.creating ? s.authApi.createUserWithEmailAndPassword : s.authApi.signInWithEmailAndPassword;
+        await login(s.auth, toEmail(empId), toPassword(pin));
+        $('loginPin').value = $('loginPin2').value = '';
+        if (s.creating) $('loginModeToggle').click();
+      } catch (error) { loginMessage(authMessage(error.code)); }
+      finally { setSubmit(); }
+    };
+
+    async function init() {
+      const config = window.FIREBASE_CONFIG;
+      if (!config) { unlockApp(); return; }   // 尚未設定雲端：單機模式
+      try {
+        const [appApi, authApi, fs] = await Promise.all(['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map(file => import(SDK + file)));
+        s.app = appApi.initializeApp(config);
+        Object.assign(s, { authApi, fs, auth: authApi.getAuth(s.app), db: fs.getFirestore(s.app) });
+      } catch (error) {
+        console.error(error);
+        if (localStorage.getItem(ownerKey)) {
+          // 載不到雲端服務（離線）但這台裝置已登入過：先用暫存資料，修改會在下次連線時上傳
+          tasks = loadTasks();
+          $('userLabel').textContent = '工號 ' + localStorage.getItem(ownerKey);
+          $('accountBar').classList.remove('hidden');
+          $('logoutButton').classList.add('hidden');
+          setStatus('離線模式，修改先存在這台裝置，連上網後重新整理即可上傳', 'warn');
+          unlockApp(); render();
+        } else {
+          $('loginSub').textContent = '無法載入雲端服務，請確認網路後重新整理。';
+        }
+        return;
+      }
+      $('loginSub').textContent = '請輸入工號與密碼';
+      setSubmit();
+      s.authApi.onAuthStateChanged(s.auth, user => {
+        if (user) startSession(user);
+        else { if (s.empId) endSession(); lockApp(); $('loginEmp').focus(); }
+      });
+    }
+    init();
   </script>
 </body>
 </html>
