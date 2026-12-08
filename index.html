@@ -25,13 +25,10 @@
     button.primary { color: #fff; background: var(--primary); border-color: var(--primary); }
     input:focus, select:focus, textarea:focus { border-color: var(--primary); outline: 2px solid var(--mint); }
     .hidden { display: none !important; }
-    #list td.cloud-different, #list textarea.cloud-different,
-    #list td.cloud-different select, #list td.cloud-different input,
-    #list tr td.cell-yellow.cloud-different, #list textarea.cell-yellow.cloud-different {
-      background: #fee2e2 !important; color: #991b1b !important;
+    #list td.cloud-different, #list textarea.cloud-different, #manualSyncButton.cloud-different {
+      outline: 2px solid #dc2626 !important;
+      outline-offset: -2px;
     }
-    #list textarea.cloud-different { border-color: #ef4444; }
-    #manualSyncButton.cloud-different { border-color: #dc2626; background: #fee2e2; color: #991b1b; }
     .cloud-diff-hint { flex-basis: 100%; order: 1; color: #b91c1c; font-size: 12px; }
 
     /* ===== 分頁與篩選 ===== */
@@ -254,7 +251,7 @@
     <div class="toolbar">
       <button id="addToggle" class="primary" onclick="toggleAddForm()">＋ 新增</button>
       <button id="manualSyncButton" type="button" title="將目前裝置的資料上傳到雲端" disabled>同步</button>
-      <span id="cloudDiffHint" class="cloud-diff-hint hidden" role="status">紅色：與雲端不同</span>
+      <span id="cloudDiffHint" class="cloud-diff-hint hidden" role="status">紅框：與雲端不同</span>
       <span class="spacer"></span>
       <button id="cellColorButton" type="button" title="先點選格子；按一下變淡黃，再按一下恢復原色" onclick="toggleSelectedCellYellow()">欄位顏色</button>
       <details class="menu more-menu">
