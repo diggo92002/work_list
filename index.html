@@ -125,11 +125,9 @@
     .status-select[value="Hold"] { background: var(--orange-bg); color: var(--orange-text); }
     .status-select[value="已完成"] { background: var(--mint); color: var(--primary); }
 
-    /* 日期與逾期提醒 */
+    /* 建立日期 */
     #list input[type="date"] { width: 132px; max-width: 100%; min-width: 0; padding: 3px; border-color: transparent; background: transparent; }
     #list input[type="date"]:focus { border-color: var(--primary); background: #fff; }
-    #list input.overdue { background: var(--orange-bg); color: var(--orange-text); font-weight: 700; }
-    #list input.due-today { color: var(--primary); font-weight: 700; }
 
     /* 欄位顏色：標記的格子變淡黃，目前選取的格子加外框 */
     #list tr td.cell-yellow, #list td textarea.cell-yellow { background: var(--yellow); }
@@ -241,8 +239,8 @@
             <option value="">原始順序</option>
             <option value="cat-asc">分類升冪 ↑</option>
             <option value="cat-desc">分類降冪 ↓</option>
-            <option value="date-asc">日期升冪 ↑</option>
-            <option value="date-desc">日期降冪 ↓</option>
+            <option value="date-asc">建立日 ↑</option>
+            <option value="date-desc">建立日 ↓</option>
           </select>
         </div>
         <div id="accountBar" class="account-bar hidden"><span id="userLabel"></span><span id="syncStatus" class="sync-status" role="status" aria-live="polite"></span><button id="logoutButton" type="button">登出</button></div>
@@ -265,7 +263,7 @@
       </details>
     </div>
     <div class="search-box"><input id="taskSearch" type="search" placeholder="搜尋工作、分類或備註" aria-label="搜尋工作、分類或備註" oninput="render()"><span id="searchSummary" role="status" aria-live="polite"></span></div>
-    <section id="addForm" class="form hidden"><input id="custom" placeholder="分類" aria-label="分類"><input id="work" placeholder="工作項目（必填）" aria-label="工作項目"><input id="note" placeholder="備註" aria-label="備註"><input id="taskLink" placeholder="連結或檔案路徑" aria-label="連結或檔案路徑"><select id="status" aria-label="狀態"><option>未開始</option><option>進行中</option><option>等待中</option><option>Hold</option><option>已完成</option></select><input id="date" type="date" aria-label="日期"><button class="primary" onclick="addTask()">新增</button></section>
+    <section id="addForm" class="form hidden"><input id="custom" placeholder="分類" aria-label="分類"><input id="work" placeholder="工作項目（必填）" aria-label="工作項目"><input id="note" placeholder="備註" aria-label="備註"><input id="taskLink" placeholder="連結或檔案路徑" aria-label="連結或檔案路徑"><select id="status" aria-label="狀態"><option>未開始</option><option>進行中</option><option>等待中</option><option>Hold</option><option>已完成</option></select><input id="date" type="date" aria-label="建立日期"><button class="primary" onclick="addTask()">新增</button></section>
     <div id="empty" class="empty hidden"></div>
     <table id="table">
       <thead><tr>
@@ -274,7 +272,7 @@
         <th>備註</th>
         <th style="width:12%">連結</th>
         <th style="width:140px">狀態</th>
-        <th id="dateHeading" style="width:140px" aria-sort="none"><button id="dateSortButton" class="sort-button" type="button" onclick="toggleSort('date')" title="點擊切換日期排序">日期</button></th>
+        <th id="dateHeading" style="width:140px" aria-sort="none"><button id="dateSortButton" class="sort-button" type="button" onclick="toggleSort('date')" title="點擊切換建立日期排序">建立日期</button></th>
         <th style="width:56px">操作</th>
       </tr></thead>
       <tbody id="list"></tbody>
@@ -384,7 +382,7 @@
       $('sortMode').value = sortMode;
       const [key, dir] = sortMode.split('-'), arrow = dir === 'asc' ? ' ↑' : dir === 'desc' ? ' ↓' : '', aria = dir === 'asc' ? 'ascending' : 'descending';
       $('categorySortButton').textContent = '分類' + (key === 'cat' ? arrow : '');
-      $('dateSortButton').textContent = '日期' + (key === 'date' ? arrow : '');
+      $('dateSortButton').textContent = '建立日期' + (key === 'date' ? arrow : '');
       $('categoryHeading').setAttribute('aria-sort', key === 'cat' ? aria : 'none');
       $('dateHeading').setAttribute('aria-sort', key === 'date' ? aria : 'none');
     }
@@ -424,11 +422,8 @@
         + `<button type="button" class="move-button" onclick="moveTask(${index}, 1)" ${position === total - 1 ? 'disabled' : ''}>${arrowIcon('M12 5v14M5 12l7 7 7-7')}下移</button>`
         + `<button type="button" class="danger" onclick="deleteTask(${index})">刪除</button></div></details>`;
     }
-    function dateField(index, task, todayText) {
-      const open = task.status !== '已完成' && task.date;
-      const overdue = open && task.date < todayText, dueToday = open && task.date === todayText;
-      const cls = overdue ? 'overdue' : dueToday ? 'due-today' : '', title = overdue ? '已逾期' : dueToday ? '今天到期' : '';
-      return `<input type="date" class="${cls}" title="${title}" value="${escapeHtml(task.date)}" onchange="editTask(${index}, 'date', this.value)">`;
+    function dateField(index, task) {
+      return `<input type="date" aria-label="建立日期" title="建立日期" value="${escapeHtml(task.date)}" onchange="editTask(${index}, 'date', this.value)">`;
     }
     function render() {
       $('currentViewLabel').textContent = viewLabels[currentView];
@@ -441,7 +436,7 @@
       updateCategoryControls();
       document.body.classList.toggle('links-hidden', !linksVisible);
       $('linkToggle').textContent = linksVisible ? '隱藏連結' : '顯示連結';
-      const rows = visibleRows(), filtering = $('taskSearch').value.trim() || categoryFilter, todayText = today();
+      const rows = visibleRows(), filtering = $('taskSearch').value.trim() || categoryFilter;
       $('searchSummary').textContent = `顯示 ${rows.length} 筆`;
       $('empty').textContent = filtering ? '沒有符合條件的工作，請調整搜尋或分類。' : emptyTexts[currentView];
       $('empty').classList.toggle('hidden', rows.length > 0);
@@ -452,7 +447,7 @@
         + `<td data-label="備註"><textarea rows="1" aria-label="備註" oninput="resizeTaskField(this)" onchange="editTask(${index}, 'note', this.value)">${escapeHtml(task.note)}</textarea>${(task.additionalNotes || []).map((value, noteIndex) => noteField(index, noteIndex, value)).join('')}<button type="button" class="link add-note" data-task-index="${index}" onclick="addNote(${index})">＋ 新增</button></td>`
         + `<td data-label="連結">${task.link ? `<button class="link" onclick="copyLink(${index})">複製</button>　` : ''}<button class="link" onclick="editLink(${index})">編輯</button></td>`
         + `<td data-label="狀態"><select class="status-select" aria-label="狀態" value="${escapeHtml(task.status)}" onchange="editTask(${index}, 'status', this.value)">${statusOptions(task.status)}</select></td>`
-        + `<td data-label="日期">${dateField(index, task, todayText)}</td>`
+        + `<td data-label="建立日期">${dateField(index, task)}</td>`
         + `<td class="actions-cell">${taskMenu(index, task, position, rows.length)}</td></tr>`).join('');
       $('list').querySelectorAll('textarea').forEach(resizeTaskField);
       applyCellColors();
@@ -508,7 +503,7 @@
     }
 
     // ===== 欄位顏色：先點選格子，按「欄位顏色」變淡黃，再按一次恢復原色 =====
-    const cellFields = { '分類': 'custom', '工作': 'work', '備註': 'note', '連結': 'link', '狀態': 'status', '日期': 'date' };
+    const cellFields = { '分類': 'custom', '工作': 'work', '備註': 'note', '連結': 'link', '狀態': 'status', '建立日期': 'date' };
     let selectedColorCell = null;
     function cellContext(target) {
       const cell = target?.closest?.('#list td[data-label]'), row = cell?.closest('tr[data-index]');
