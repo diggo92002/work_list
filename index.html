@@ -25,6 +25,14 @@
     button.primary { color: #fff; background: var(--primary); border-color: var(--primary); }
     input:focus, select:focus, textarea:focus { border-color: var(--primary); outline: 2px solid var(--mint); }
     .hidden { display: none !important; }
+    #list td.cloud-different, #list textarea.cloud-different,
+    #list td.cloud-different select, #list td.cloud-different input,
+    #list tr td.cell-yellow.cloud-different, #list textarea.cell-yellow.cloud-different {
+      background: #fee2e2 !important; color: #991b1b !important;
+    }
+    #list textarea.cloud-different { border-color: #ef4444; }
+    #manualSyncButton.cloud-different { border-color: #dc2626; background: #fee2e2; color: #991b1b; }
+    .cloud-diff-hint { flex-basis: 100%; order: 1; color: #b91c1c; font-size: 12px; }
 
     /* ===== 分頁與篩選 ===== */
     .top { display: grid; gap: 8px; margin-bottom: 12px; }
@@ -246,6 +254,7 @@
     <div class="toolbar">
       <button id="addToggle" class="primary" onclick="toggleAddForm()">＋ 新增</button>
       <button id="manualSyncButton" type="button" title="將目前裝置的資料上傳到雲端" disabled>同步</button>
+      <span id="cloudDiffHint" class="cloud-diff-hint hidden" role="status">紅色：與雲端不同</span>
       <span class="spacer"></span>
       <button id="cellColorButton" type="button" title="先點選格子；按一下變淡黃，再按一下恢復原色" onclick="toggleSelectedCellYellow()">欄位顏色</button>
       <details class="menu more-menu">
@@ -450,6 +459,7 @@
         + `<td class="actions-cell">${taskMenu(index, task, position, rows.length)}</td></tr>`).join('');
       $('list').querySelectorAll('textarea').forEach(resizeTaskField);
       applyCellColors();
+      window.markCloudDifferences?.();
     }
     function moveTask(index, direction) {
       if (direction !== -1 && direction !== 1) return;
@@ -643,20 +653,80 @@
       try { $('recoverLocalButton').classList.toggle('hidden', !recoveries().some(item => item.owner === s.empId)); }
       catch { $('recoverLocalButton').classList.add('hidden'); }
     }
+    let cloudReference = null, cloudRows = new WeakMap();
+    function comparable(list) {
+      return list.map(item => {
+        const task = normalise(item);
+        return { ...task, additionalNotes: task.additionalNotes.filter(note => note.trim()) };
+      });
+    }
+    function bindCloudRows() {
+      cloudRows = new WeakMap();
+      if (!cloudReference) return;
+      const available = new Set(cloudReference.map((_, index) => index));
+      // 匯入或取回備份產生新物件時，先找相同工作，再以原位置比較。
+      const pending = [];
+      tasks.forEach((task, index) => {
+        const match = [...available].find(i => fingerprint(normalise(task)) === fingerprint(cloudReference[i]));
+        if (match === undefined) pending.push([task, index]);
+        else { cloudRows.set(task, { task: cloudReference[match], index: match }); available.delete(match); }
+      });
+      pending.forEach(([task, index]) => {
+        const match = [...available].find(i => task.work === cloudReference[i].work && task.custom === cloudReference[i].custom)
+          ?? [...available].find(i => task.work === cloudReference[i].work)
+          ?? (available.has(index) ? index : undefined);
+        if (match !== undefined) { cloudRows.set(task, { task: cloudReference[match], index: match }); available.delete(match); }
+      });
+    }
+    function setCloudBaseline(list, refs) {
+      cloudReference = plain(list).map(normalise);
+      if (refs) {
+        cloudRows = new WeakMap();
+        refs.forEach((task, index) => cloudRows.set(task, { task: cloudReference[index], index }));
+      } else bindCloudRows();
+      window.markCloudDifferences();
+    }
+    window.markCloudDifferences = () => {
+      $('list').querySelectorAll('.cloud-different').forEach(element => element.classList.remove('cloud-different'));
+      let changed = cloudReference !== null && fingerprint(comparable(serializeTasks())) !== fingerprint(comparable(cloudReference));
+      if (cloudReference !== null) $('list').querySelectorAll('tr[data-index]').forEach(row => {
+        const index = Number(row.dataset.index), task = tasks[index];
+        if (!task) return; // 刪除存檔後，舊列可能尚未重畫。
+        const original = cloudRows.get(task);
+        const baseline = original?.task;
+        cellTargets(row).forEach(([field, element]) => {
+          const input = element.matches('textarea') ? element : element.querySelector('textarea');
+          const current = input ? input.value : task[field];
+          const old = field.startsWith('note:') ? baseline?.additionalNotes[Number(field.slice(5))] || '' : baseline?.[field];
+          const wasYellow = baseline?.yellowCells.includes(field) || false;
+          const isYellow = task.yellowCells?.includes(field) || false;
+          const different = !baseline || current !== old || wasYellow !== isYellow;
+          element.classList.toggle('cloud-different', different); changed ||= different;
+        });
+        const actionChanged = !baseline || task.color !== baseline.color || original.index !== index;
+        if (baseline && task.additionalNotes.length < baseline.additionalNotes.length) row.querySelector('td[data-label="備註"]').classList.add('cloud-different');
+        row.querySelector('.actions-cell').classList.toggle('cloud-different', actionChanged);
+        changed ||= actionChanged;
+      });
+      $('manualSyncButton').classList.toggle('cloud-different', changed);
+      $('cloudDiffHint').classList.toggle('hidden', !changed);
+    };
+    document.addEventListener('input', event => { if (event.target.closest('#list')) window.markCloudDifferences(); });
     function applyTasks(list) {
       localStorage.setItem(storageKey, JSON.stringify(list.map(normalise)));
-      tasks = list.map(normalise); render();
+      tasks = list.map(normalise); bindCloudRows(); render();
     }
     // 每次編輯只存本機；沒有計時上傳、即時監聽或重新連線自動上傳。
     window.onTasksSaved = () => {
       localStorage.setItem(dirtyKey, '1'); s.version++;
+      window.markCloudDifferences();
       setStatus('本機已修改，待同步', 'warn');
     };
     async function push() {
       if (!s.docRef || !s.synced || s.loading || s.pushing) return;
       if (!navigator.onLine) return setStatus('離線，請連線後按同步', 'warn');
       const sessionRef = s.docRef, version = s.version;
-      const payload = plain(serializeTasks()), expectedCloud = s.cloudFingerprint;
+      const payload = plain(serializeTasks()), expectedCloud = s.cloudFingerprint, uploadedRefs = tasks.slice();
       s.pushing = true; updateSyncButton(); setStatus('上傳中…');
       try {
         // 按同步時檢查開啟頁面後雲端有沒有被別台更新，避免舊清單蓋掉新版。
@@ -670,7 +740,7 @@
           transaction.set(sessionRef, { tasks: payload, updatedAt: s.fs.serverTimestamp() });
         });
         if (s.docRef !== sessionRef) return;
-        s.cloudFingerprint = fingerprint(payload);
+        s.cloudFingerprint = fingerprint(payload); setCloudBaseline(payload, uploadedRefs);
         if (version === s.version) { localStorage.removeItem(dirtyKey); setStatus('已上傳', 'ok'); }
         else setStatus('仍有新修改，待同步', 'warn');
       } catch (error) {
@@ -696,6 +766,7 @@
     function startSession(user) {
       const empId = user.email.slice(0, -emailDomain.length);
       if (s.empId === empId) return;
+      cloudReference = null; cloudRows = new WeakMap();
       const owner = localStorage.getItem(ownerKey), local = loadTasks();
       try {
         if (owner && owner !== empId) {
@@ -730,7 +801,7 @@
           if (local.length) localStorage.setItem(dirtyKey, '1');
           setStatus(local.length ? '本機資料待同步' : '雲端無資料，按同步建立', 'warn');
         }
-        s.cloudFingerprint = fingerprint(remote); s.synced = true; updateRecoveryButton();
+        s.cloudFingerprint = fingerprint(remote); s.synced = true; setCloudBaseline(remote); updateRecoveryButton();
       } catch (error) {
         if (s.docRef !== sessionRef) return;
         console.error(error);
@@ -765,6 +836,7 @@
       if (isDirty()) archiveLocal(s.empId, serializeTasks());
       Object.assign(s, { empId: '', docRef: null, synced: false, loading: false, pushing: false, cloudFingerprint: '' });
       [storageKey, ownerKey, dirtyKey].forEach(key => localStorage.removeItem(key));
+      cloudReference = null; cloudRows = new WeakMap();
       tasks = []; render(); updateSyncButton(); updateRecoveryButton();
       $('accountBar').classList.add('hidden'); $('recoveryDialog').classList.remove('show'); lockApp();
     }
