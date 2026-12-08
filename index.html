@@ -206,12 +206,11 @@
     <form id="loginForm" class="login-card" autocomplete="on" novalidate>
       <h2>工作待辦</h2>
       <p id="loginSub" class="login-sub">連線中…</p>
-      <label>工號<input id="loginEmp" autocomplete="username" maxlength="20" spellcheck="false"></label>
-      <label>密碼（4～6 位數字）<input id="loginPin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6"></label>
-      <label id="loginPin2Row" class="hidden">再輸入一次密碼<input id="loginPin2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6"></label>
+      <label>同步碼（6 位數字）<input id="loginPin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" minlength="6" pattern="[0-9]{6}"></label>
+      <label id="loginPin2Row" class="hidden">再輸入一次同步碼<input id="loginPin2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6"></label>
       <p id="loginMsg" class="login-msg" role="alert"></p>
       <button id="loginSubmit" type="submit" class="login-primary" disabled>登入</button>
-      <button id="loginModeToggle" type="button" class="login-link">第一次使用？建立帳號</button>
+      <button id="loginModeToggle" type="button" class="login-link">第一次使用？建立同步碼</button>
     </form>
   </div>
   <main>
@@ -573,14 +572,21 @@
     // Firebase 設定碼：依「工作代辦-Firebase設定步驟.html」取得後貼在這裡。
     // 這是「連哪個專案」的識別碼，不是密碼，可以公開；資料安全由 Firebase 權限規則把關。
     // 保持 null 時，網頁以單機模式運作（不用登入，資料只存在這台裝置）。
-    window.FIREBASE_CONFIG = null;
+    window.FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDEBntoDWgvKQjdm1KzsHxRocvgH15Wl54",
+      authDomain: "work-list-2efdc.firebaseapp.com",
+      projectId: "work-list-2efdc",
+      storageBucket: "work-list-2efdc.firebasestorage.app",
+      messagingSenderId: "592903317940",
+      appId: "1:592903317940:web:de0734bdf27d8389e7aae1"
+    };
   </script>
   <script type="module">
-    // ===== 雲端同步：工號＋密碼登入，每個工號各自一份清單 =====
+    // ===== 雲端同步：6 位數同步碼登入，每組碼各自一份清單 =====
     const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
-    const ownerKey = 'Engineering_Work_List_owner';   // 這台裝置目前暫存的是哪個工號的資料
+    const ownerKey = 'Engineering_Work_List_owner';   // 這台裝置目前暫存的是哪組同步碼的資料
     const dirtyKey = 'Engineering_Work_List_dirty';   // 有修改還沒上傳到雲端
-    const emailDomain = '@worklist.example.com';      // 工號轉成 Firebase 帳號用，不會寄信
+    const emailDomain = '@worklist.example.com';      // 同步碼轉成 Firebase 帳號用，不會寄信
     const s = { app: null, authApi: null, fs: null, auth: null, db: null, empId: '', docRef: null, unsubscribe: null, timer: null, version: 0, pendingRemote: null, synced: false, creating: false };
 
     const toEmail = empId => empId + emailDomain;
@@ -591,7 +597,7 @@
     function loginMessage(text) { $('loginMsg').textContent = text || ''; }
     function lockApp() { document.body.classList.add('locked'); }
     function unlockApp() { document.body.classList.remove('locked'); }
-    function setSubmit(busyLabel) { $('loginSubmit').disabled = !!busyLabel || !s.auth; $('loginSubmit').textContent = busyLabel || (s.creating ? '建立帳號' : '登入'); }
+    function setSubmit(busyLabel) { $('loginSubmit').disabled = !!busyLabel || !s.auth; $('loginSubmit').textContent = busyLabel || (s.creating ? '建立同步碼' : '登入同步'); }
 
     // 內容完全相同的待辦視為重複
     function taskKey(task) { const t = normalise(task); return JSON.stringify([t.custom, t.work, t.note, t.link, t.status, t.date, t.color, t.additionalNotes.filter(note => note.trim()), [...t.yellowCells].sort()]); }
@@ -615,23 +621,27 @@
 
     // 每次存檔後 0.8 秒上傳（連續修改只上傳一次）
     window.onTasksSaved = () => {
+      s.pendingRemote = null;
       if (!localStorage.getItem(ownerKey)) return;
       localStorage.setItem(dirtyKey, '1');
       s.version++;
-      if (!s.docRef) return setStatus('離線模式，修改先存在這台裝置', 'warn');
+      if (!s.docRef || !s.synced) return setStatus('離線模式，修改先存在這台裝置', 'warn');
       clearTimeout(s.timer);
       setStatus('尚未上傳…');
       s.timer = setTimeout(push, 800);
     };
     async function push() {
-      if (!s.docRef) return;
+      if (!s.docRef || !s.synced) return;
+      const sessionRef = s.docRef;
       const version = s.version;
       setStatus(navigator.onLine ? '同步中…' : '離線中，連上網後自動上傳', navigator.onLine ? '' : 'warn');
       try {
-        await s.fs.setDoc(s.docRef, { tasks: plain(serializeTasks()), updatedAt: s.fs.serverTimestamp() });
+        await s.fs.setDoc(sessionRef, { tasks: plain(serializeTasks()), updatedAt: s.fs.serverTimestamp() });
+        if (s.docRef !== sessionRef) return;
         if (version === s.version) localStorage.removeItem(dirtyKey);
         setStatus('已同步', 'ok');
       } catch (error) {
+        if (s.docRef !== sessionRef) return;
         console.error(error);
         setStatus(error.code === 'permission-denied' ? '雲端拒絕存取，請確認權限規則' : '上傳失敗，稍後自動重試', 'warn');
         clearTimeout(s.timer); s.timer = setTimeout(push, 15000);
@@ -648,28 +658,33 @@
       s.docRef = s.fs.doc(s.db, 'worklists', empId);
       const owner = localStorage.getItem(ownerKey);
       if (owner && owner !== empId) {
-        // 這台裝置上次是別的工號：丟掉那份暫存
+        // 這台裝置上次是別組同步碼：丟掉那份暫存
         [storageKey, dirtyKey].forEach(key => localStorage.removeItem(key));
         localStorage.setItem(ownerKey, empId);
         tasks = [];
       } else {
         tasks = loadTasks();
       }
-      $('userLabel').textContent = '工號 ' + empId;
+      $('userLabel').textContent = '雲端同步已登入';
       $('accountBar').classList.remove('hidden');
       unlockApp(); render();
       syncInitial();
     }
     async function syncInitial() {
+      const sessionRef = s.docRef;
+      if (!sessionRef) return;
       setStatus('連線中…');
       let snap;
-      try { snap = await s.fs.getDoc(s.docRef); }
+      try { snap = await s.fs.getDocFromServer(sessionRef); }
       catch (error) {
+        if (s.docRef !== sessionRef) return;
         console.error(error);
         setStatus(error.code === 'permission-denied' ? '雲端拒絕存取，請確認權限規則' : '無法連線雲端，先使用這台裝置的資料', 'warn');
+        if (s.docRef && error.code !== 'permission-denied') { clearTimeout(s.timer); s.timer = setTimeout(syncInitial, 15000); }
         return;
       }
-      if (!s.docRef) return;
+      if (s.docRef !== sessionRef) return;
+      s.synced = true;
       const remote = snap.exists() ? (snap.data().tasks || []) : [];
       if (!localStorage.getItem(ownerKey)) {
         // 這台裝置第一次登入：把瀏覽器裡原有的清單合併上傳，內容相同的只留一筆
@@ -684,8 +699,9 @@
       }
       s.synced = true;
       if (!isDirty()) setStatus('已同步', 'ok');
+      s.unsubscribe?.();
       s.unsubscribe = s.fs.onSnapshot(s.docRef, docSnap => {
-        if (docSnap.metadata.hasPendingWrites) return;
+        if (docSnap.metadata.hasPendingWrites || docSnap.metadata.fromCache) return;
         receiveRemote(docSnap.exists() ? (docSnap.data().tasks || []) : []);
         if (!isDirty()) setStatus('已同步', 'ok');
       }, error => { console.error(error); setStatus('同步中斷，請重新整理', 'warn'); });
@@ -704,13 +720,13 @@
       endSession();
       if (s.auth) await s.authApi.signOut(s.auth);
       $('loginPin').value = '';
-      $('loginEmp').focus();
+      $('loginPin').focus();
     };
 
     function authMessage(code) {
-      if (['auth/invalid-credential', 'auth/invalid-login-credentials', 'auth/wrong-password', 'auth/user-not-found'].includes(code)) return '工號或密碼錯誤。第一次使用請按「建立帳號」。';
+      if (['auth/invalid-credential', 'auth/invalid-login-credentials', 'auth/wrong-password', 'auth/user-not-found'].includes(code)) return '同步碼不存在或輸入錯誤。第一次使用請按「建立同步碼」。';
       return ({
-        'auth/email-already-in-use': '這個工號已經建立過帳號，請直接登入。',
+        'auth/email-already-in-use': '這組同步碼已被使用。若是你的同步碼請直接登入，否則請換一組。',
         'auth/too-many-requests': '嘗試次數過多，請稍後再試。',
         'auth/network-request-failed': '無法連線，請確認網路。',
         'auth/operation-not-allowed': 'Firebase 尚未開啟「電子郵件/密碼」登入。'
@@ -720,16 +736,15 @@
       s.creating = !s.creating;
       $('loginPin2Row').classList.toggle('hidden', !s.creating);
       $('loginPin').autocomplete = s.creating ? 'new-password' : 'current-password';
-      $('loginSub').textContent = s.creating ? '輸入工號，自己設定 4～6 位數字密碼' : '請輸入工號與密碼';
-      $('loginModeToggle').textContent = s.creating ? '已經有帳號？直接登入' : '第一次使用？建立帳號';
+      $('loginSub').textContent = s.creating ? '設定 6 位數同步碼。知道這組碼的人都能存取清單，請妥善保管。' : '手機和電腦輸入同一組 6 位數同步碼，即可共用待辦。';
+      $('loginModeToggle').textContent = s.creating ? '已有同步碼？直接登入' : '第一次使用？建立同步碼';
       loginMessage(''); setSubmit();
     };
     $('loginForm').onsubmit = async event => {
       event.preventDefault(); loginMessage('');
-      const empId = $('loginEmp').value.trim().toLowerCase(), pin = $('loginPin').value.trim();
-      if (!/^[a-z0-9_-]{2,20}$/.test(empId)) return loginMessage('工號請輸入英文字母或數字，2～20 字。');
-      if (!/^\d{4,6}$/.test(pin)) return loginMessage('密碼需為 4～6 位數字。');
-      if (s.creating && pin !== $('loginPin2').value.trim()) return loginMessage('兩次輸入的密碼不一樣。');
+      const pin = $('loginPin').value.trim(), empId = pin;
+      if (!/^\d{6}$/.test(pin)) return loginMessage('同步碼需為 6 位數字。');
+      if (s.creating && pin !== $('loginPin2').value.trim()) return loginMessage('兩次輸入的同步碼不一樣。');
       if (!s.auth) return loginMessage('雲端服務尚未載入，請確認網路後重新整理。');
       setSubmit(s.creating ? '建立中…' : '登入中…');
       try {
@@ -753,7 +768,7 @@
         if (localStorage.getItem(ownerKey)) {
           // 載不到雲端服務（離線）但這台裝置已登入過：先用暫存資料，修改會在下次連線時上傳
           tasks = loadTasks();
-          $('userLabel').textContent = '工號 ' + localStorage.getItem(ownerKey);
+          $('userLabel').textContent = '已儲存的同步清單';
           $('accountBar').classList.remove('hidden');
           $('logoutButton').classList.add('hidden');
           setStatus('離線模式，修改先存在這台裝置，連上網後重新整理即可上傳', 'warn');
@@ -763,11 +778,11 @@
         }
         return;
       }
-      $('loginSub').textContent = '請輸入工號與密碼';
+      $('loginSub').textContent = '手機和電腦輸入同一組 6 位數同步碼，即可共用待辦。';
       setSubmit();
       s.authApi.onAuthStateChanged(s.auth, user => {
         if (user) startSession(user);
-        else { if (s.empId) endSession(); lockApp(); $('loginEmp').focus(); }
+        else { if (s.empId) endSession(); lockApp(); $('loginPin').focus(); }
       });
     }
     init();
