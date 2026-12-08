@@ -2,7 +2,7 @@
 <html lang="zh-TW">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
   <title>工作待辦</title>
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
@@ -165,7 +165,10 @@
 
     /* ===== 手機版 ===== */
     @media (max-width: 760px) {
+      html { touch-action: pan-x pan-y; }
       body { padding: 8px; }
+      /* 避免手機聚焦欄位時自動放大，同時保留正常滑動捲頁。 */
+      input, select, textarea, #list td[data-label] textarea, #list .status-select { font-size: 16px; }
       .view-controls { width: 100%; align-items: center; }
       .category-controls { gap: 6px; }
       #categoryFilter, #sortMode { min-height: 44px; }
